@@ -28,12 +28,46 @@ export function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i-
 export const sample = (a, k) => shuffle(a).slice(0, k);
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
-export const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** motion off: OS "reduce motion" OR the in-app "animations & effects" switch (html.calm) */
+export const reduced = () => document.documentElement.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SVGNS = 'http://www.w3.org/2000/svg';
+const DIR_ICONS = new Set(['back', 'fwd']);   // direction-dependent: mirrored in RTL by CSS (.ic.dir)
+/** inline-sprite icon: svg.ic > use[href=#i-name]; decorative unless a label is given */
+export function ic(name, label) {
+  const s = document.createElementNS(SVGNS, 'svg'), u = document.createElementNS(SVGNS, 'use');
+  s.setAttribute('class', 'ic ic-' + name + (DIR_ICONS.has(name) ? ' dir' : ''));
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('focusable', 'false');
+  if (label) { s.setAttribute('role', 'img'); s.setAttribute('aria-label', label); } else s.setAttribute('aria-hidden', 'true');
+  u.setAttribute('href', '#i-' + name); s.append(u); return s;
+}
+const NUMRE = /([+\u2212-]?\d[\d,.]*\s*(?:\/|מתוך)\s*\d[\d,.]*%?|[+\u2212]\d[\d,.]*(?:\s*XP)?|\d[\d,.]*\s*XP|\d[\d,.]*\s*[–-]\s*\d[\d,.]*|\d[\d,.]*%)/g;
+/** isolate fractions, "+N", "N XP", ranges and percents as LTR runs: "3 / 12" never renders as "12 / 3" in RTL */
+export function num(text) {
+  const out = []; let last = 0; text = String(text);
+  for (const m of text.matchAll(NUMRE)) { if (m.index > last) out.push(text.slice(last, m.index)); out.push(h('bdi.num-ltr', { dir: 'ltr' }, m[0])); last = m.index + m[0].length; }
+  if (last < text.length) out.push(text.slice(last));
+  return out.length === 1 && typeof out[0] === 'string' ? out[0] : out;
+}
+const LATRE = /[A-Za-z][A-Za-z0-9'’.,:;&()\/+\- ]*[A-Za-z0-9.)]|[A-Za-z]/g;
+/** Hebrew text with embedded Latin runs ("(adjective)", "a book", "Academic (NAWL)") – each run isolated LTR */
+export function heMixed(text) {
+  text = String(text ?? ''); const out = []; let last = 0;
+  for (const m of text.matchAll(LATRE)) { if (m.index > last) out.push(text.slice(last, m.index)); out.push(h('bdi', { dir: 'ltr', lang: 'en' }, m[0])); last = m.index + m[0].length; }
+  if (!out.length) return text;
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
 export const nWords = n => n === 1 ? 'מילה אחת' : `${n} מילים`;
 let toastT;
 export function toast(msg, ms = 2200) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  const t = $('#toast'); if (!t) return; t.textContent = msg; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms);
+}
+let fbT;
+/** one polite live region for answer feedback (games): "נכון" / "לא נכון – התשובה: X" */
+export function announce(msg) {
+  const f = $('#feedback'); if (!f) return;
+  f.textContent = ''; clearTimeout(fbT); fbT = setTimeout(() => { f.textContent = msg; }, 30);
 }
 export function download(name, text, type = 'application/json') {
   const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });

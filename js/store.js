@@ -3,7 +3,7 @@ import { dayNum } from './util.js';
 const IDX = 'englishQuest.profiles', OLD = 'englishQuest.v1', PK = id => 'englishQuest.p.' + id;
 const fresh = () => ({
   v: 1, profile: null, xp: 0, coins: 0, owned: [], powers: { hint: 2, heart: 1, freeze: 0 },
-  settings: { sfx: true, voice: true, goal: 150, big: false, juice: true },
+  settings: { sfx: true, voice: true, goal: 150, big: false, juice: true, scheme: 'auto' },
   tracks: {}, days: {}, streak: { cur: 0, best: 0, last: null }, ach: {},
   stats: { answers: 0, correct: 0, bestCombo: 0, games: 0, bossWins: 0, perfectBoss: 0, goals: 0, reviews: 0, buys: 0, blitzBest: 0, missions: 0 },
   daily: { day: null, kind: null, target: 12, progress: 0, done: false },

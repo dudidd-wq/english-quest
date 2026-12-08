@@ -1,0 +1,179 @@
+#!/usr/bin/env node
+// eq-4.0.0 visual audit: screenshots + layout checks + contrast checks over viewports × profiles × screens.
+// env: EQ_URL, OUT (dir), VP (m320,m360,m390,t768,d1280), GRADES (1,4,6,8,11,131), SCHEME (light|dark), BIG=1, RM=1, ZOOM=1 (200%: 640px css @2x with root 200%),
+//      SPACING=1 (WCAG 1.4.12 text-spacing), SHOTS=0 to skip screenshots, CHECK=layout,contrast (default both), SCREENS=map,stage,... (default all)
+const fs = require('fs'); const path = require('path');
+const { BASE, sleep, launch, onboard, wipe, HE, LEVEL } = require('./common');
+const OUT = process.env.OUT || '/tmp/eq-audit'; fs.mkdirSync(OUT, { recursive: true });
+const VPS = {
+  m320: { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  m360: { viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  m390: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  t768: { viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 },
+  d1280: { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 },
+};
+const ONLYVP = (process.env.VP || 'm360,m390,t768,d1280').split(',');
+const GR = (process.env.GRADES || '1,4,6,8,11,131').split(',').map(Number);
+const CHECK = (process.env.CHECK || 'layout,contrast').split(',');
+const SHOTS = process.env.SHOTS !== '0';
+const SCREENS = process.env.SCREENS ? process.env.SCREENS.split(',') : null;
+const want = s => !SCREENS || SCREENS.includes(s);
+const tag = [process.env.SCHEME === 'dark' ? 'dark' : '', process.env.BIG === '1' ? 'big' : '', process.env.RM === '1' ? 'rm' : '', process.env.ZOOM === '1' ? 'zoom' : '', process.env.SPACING === '1' ? 'sp' : ''].filter(Boolean).join('-');
+const findings = []; const errors = []; let screensChecked = 0;
+
+// ---------- in-page checks ----------
+function layoutProbe() {
+  const out = []; const vw = innerWidth, vh = innerHeight;
+  const de = document.scrollingElement; if (de.scrollWidth > vw + 1) out.push({ k: 'hscroll', v: de.scrollWidth - vw });
+  const vis = el => { const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; const s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0) return false; return !el.closest('[hidden],[aria-hidden="true"] .sr-only'); };
+  const desc = el => (el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : '') + ' "' + (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30) + '"');
+  // targets
+  for (const el of document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [tabindex]:not([tabindex="-1"])')) {
+    if (!vis(el)) continue; if (el.closest('.sr-only')) continue;
+    if (el.tagName === 'A' && el.closest('p, li, td') && !el.closest('nav')) continue;   // inline links in text: WCAG 2.5.8 exception
+    const r = el.getBoundingClientRect(); if (r.width < 43.5 || r.height < 43.5) out.push({ k: 'target', v: Math.round(r.width) + 'x' + Math.round(r.height), el: desc(el) });
+  }
+  // min font size
+  const seen = new Set();
+  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (tw.nextNode()) { const t = tw.currentNode; if (!t.textContent.trim()) continue; const el = t.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
+    if (el.closest('svg, .sr-only, #feedback, noscript, script, style')) continue; if (!vis(el)) continue;
+    const fs = parseFloat(getComputedStyle(el).fontSize); if (fs < 11.95) out.push({ k: 'font', v: fs.toFixed(1), el: desc(el) }); }
+  return out;
+}
+async function obscuredProbe(page) {
+  // last focusable item in the screen scrolled to the end must not be covered by fixed/sticky chrome
+  return page.evaluate(async () => {
+    const out = []; const items = [...document.querySelectorAll('.screen button, .screen a[href], .screen input, .screen summary')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('.hud, nav, .mapbar, .shead'); });
+    const last = items[items.length - 1]; if (!last) return out;
+    last.scrollIntoView({ block: 'end', behavior: 'instant' }); await new Promise(r => setTimeout(r, 120));
+    const r = last.getBoundingClientRect(); const pts = [[r.left + r.width / 2, r.top + 4], [r.left + r.width / 2, r.bottom - 4]];
+    for (const [x, y] of pts) { if (y < 0 || y > innerHeight) { out.push({ k: 'obscured', v: 'offscreen', el: last.className }); break; } const top = document.elementFromPoint(x, y); if (top && top !== last && !last.contains(top)) { out.push({ k: 'obscured', v: (top.className || top.tagName) + '', el: (last.className || last.tagName) + ' "' + last.textContent.trim().slice(0, 20) + '"' }); break; } }
+    window.scrollTo(0, 0); return out;
+  });
+}
+// contrast: collect text elements + their colour, hide all text, screenshot, sample background in each text box
+async function contrastProbe(page) {
+  const items = await page.evaluate(() => {
+    const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
+    const out = []; const seen = new Set();
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (tw.nextNode()) { const t = tw.currentNode; const txt = t.textContent.trim(); if (!txt) continue; if (!/[\p{L}\p{N}]/u.test(txt)) continue; const el = t.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
+      if (el.closest('svg, .sr-only, #feedback, noscript, script, style, option')) continue;
+      const s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none') continue;
+      let op = 1; for (let e = el; e; e = e.parentElement) op *= +getComputedStyle(e).opacity; if (op < 0.05) continue;
+      const rg = document.createRange(); rg.selectNodeContents(t); const rects = [...rg.getClientRects()].filter(r => r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth); if (!rects.length) continue;
+      const c = parse(s.color); const fill = s.webkitTextFillColor && parse(s.webkitTextFillColor);
+      if (!c || (fill && fill[3] === 0)) { out.push({ el: el.tagName + '.' + el.className, txt: txt.slice(0, 24), gradientText: true }); continue; }
+      const fs = parseFloat(s.fontSize), bold = +s.fontWeight >= 700; const large = fs >= 24 || (bold && fs >= 18.66);
+      const disabled = !!el.closest('button:disabled, [aria-disabled="true"] .__never');
+      out.push({ el: el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''), txt: txt.slice(0, 24), color: c, op, large, disabled, rects: rects.slice(0, 3).map(r => [r.left, r.top, r.width, r.height]) });
+    }
+    return out;
+  });
+  const style = await page.addStyleTag({ content: '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important} ::placeholder{color:transparent!important}' });
+  await sleep(60);
+  const buf = await page.screenshot({ animations: 'disabled' });
+  await page.evaluate(el => el.remove(), style);
+  const { PNG } = require(process.env.PNGJS || '/workspace/english-quest-visual/node_modules/pngjs');
+  const png = PNG.sync.read(buf); const dpr = png.width / (await page.evaluate(() => innerWidth));
+  const lum = (r, g, b) => { const f = c => (c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const res = [];
+  for (const it of items) {
+    if (it.gradientText) { res.push({ k: 'gradient-text', el: it.el, txt: it.txt }); continue; }
+    if (it.disabled) continue;
+    const ratios = [];
+    for (const [x, y, w, h] of it.rects) {
+      const step = Math.max(1, Math.floor(Math.min(w, h) * dpr / 6));
+      for (let py = Math.floor(y * dpr); py < (y + h) * dpr; py += step) for (let px = Math.floor(x * dpr); px < (x + w) * dpr; px += step) {
+        if (px < 0 || py < 0 || px >= png.width || py >= png.height) continue; const i = (py * png.width + px) * 4;
+        const br = png.data[i], bg = png.data[i + 1], bb = png.data[i + 2];
+        const a = it.color[3] * it.op; const tr = it.color[0] * a + br * (1 - a), tg = it.color[1] * a + bg * (1 - a), tb = it.color[2] * a + bb * (1 - a);
+        const L1 = lum(tr, tg, tb), L2 = lum(br, bg, bb); ratios.push((Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05));
+      }
+    }
+    if (!ratios.length) continue; ratios.sort((a, b) => a - b);
+    const p10 = ratios[Math.floor(ratios.length * 0.10)]; const need = it.large ? 3 : 4.5;
+    if (p10 < need) res.push({ k: 'contrast', v: p10.toFixed(2), need, el: it.el, txt: it.txt });
+  }
+  return res;
+}
+async function check(page, name) {
+  screensChecked++;
+  await sleep(500);
+  if (SHOTS) await page.screenshot({ path: path.join(OUT, name + '.png') });
+  const f = [];
+  if (CHECK.includes('layout')) { f.push(...await page.evaluate(layoutProbe)); f.push(...await obscuredProbe(page)); }
+  if (CHECK.includes('contrast')) f.push(...await contrastProbe(page));
+  for (const x of f) findings.push({ screen: name, ...x });
+}
+// ---------- navigation ----------
+async function solve(page, ms = 60000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    const s = await page.evaluate(() => { const q = s => [...document.querySelectorAll(s)]; if (document.querySelector('.rbox')) return 'done';
+      const opts = q('.opts .opt:not([disabled])'); if (opts.length) { (opts.find(b => b._ok) || opts[0]).click(); return 'o'; }
+      const tiles = q('button.tile:not([disabled])'); if (tiles.length) { const e = tiles.find(t => t.side === 'en'); const hh = e && tiles.find(t => t.side === 'he' && t.w.n === e.w.n); if (e && hh) { e.click(); hh.click(); return 'm'; } }
+      const mc = q('button.mcard:not(.open):not(.matched)'); if (mc.length) { const a = mc[0], b = mc.find(x => x !== a && x.c.w.n === a.c.w.n); a.click(); b && b.click(); return 'mem'; }
+      const intro = document.querySelector('.intro .navbtns .btn.primary'); if (intro) { intro.click(); return 'i'; }
+      const card = document.querySelector('.card.flash:not(.flipped)'); if (card) { card.click(); return 'f'; }
+      const knew = document.querySelector('.q .navbtns .btn.big.primary'); if (knew) { knew.click(); return 'k'; }
+      const typ = document.querySelector('input.typein'); if (typ) { document.querySelector('.q .navbtns .btn.ghost')?.click(); return 't'; }
+      const bank = q('.bank button:not([disabled])'); if (bank.length) { bank.forEach(b => b.click()); return 'b'; }
+      const heart = document.querySelector('.modal .btn.ghost'); if (heart) { heart.click(); return 'h'; }
+      return 'w'; }).catch(() => 'w');
+    if (s === 'done') return true; await sleep(s === 'w' ? 250 : 120);
+  }
+  return false;
+}
+async function run(browser, vp, grade, first) {
+  const o = { ...VPS[vp], locale: 'he-IL', reducedMotion: process.env.RM === '1' ? 'reduce' : 'no-preference', colorScheme: process.env.SCHEME === 'dark' ? 'dark' : 'light' };
+  if (process.env.ZOOM === '1') { o.viewport = { width: Math.round(o.viewport.width / 2), height: Math.round(o.viewport.height / 2) }; o.deviceScaleFactor = 2; }
+  const ctx = await browser.newContext(o); const page = await ctx.newPage(); const P = `${vp}${tag ? '-' + tag : ''}-g${grade}`;
+  page.on('pageerror', e => errors.push(P + ' PAGEERROR ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/favicon/.test(m.location().url || '')) errors.push(P + ' console ' + m.text()); });
+  page.on('request', r => { const u = r.url(); if (!u.startsWith(BASE) && !u.startsWith('data:') && !u.startsWith('blob:')) errors.push(P + ' THIRD-PARTY ' + u); });
+  const css = [process.env.SPACING === '1' ? '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important} p{margin-bottom:2em!important}' : ''].join('');
+  if (css) await ctx.addInitScript(c => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = c; document.head.append(s); }); }, css);
+  await page.goto(BASE + '/manifest.webmanifest'); await wipe(page);
+  if (process.env.BIG === '1' || process.env.ZOOM === '1') await page.evaluate(() => { localStorage.setItem('eqAuditBig', '1'); });
+  await page.goto(BASE + '/#/', { waitUntil: 'networkidle' });
+  if (first && want('onb')) await check(page, `${P}-00-onb-grade`);
+  await page.click(grade > 100 ? 'button.gradebtn.wide' : `button.gradebtn[aria-label="כיתה ${HE[grade]}"]`);
+  if (grade >= 10) { await page.waitForSelector('button.track-card'); if (want('onb')) await check(page, `${P}-01-onb-track`); await page.locator('button.track-card', { hasText: LEVEL[grade] }).click(); }
+  await sleep(250); if (want('onb')) await check(page, `${P}-02-onb-avatar`);
+  await page.fill('input.name', 'נועה'); await page.click('button.avpick'); await page.waitForSelector('.mapv .hud', { timeout: 15000 });
+  if (process.env.BIG === '1') await page.evaluate(async () => { const s = await import('./js/store.js'); s.S.settings.big = true; s.save(true); document.documentElement.classList.add('big'); });
+  if (process.env.ZOOM === '1') await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await sleep(600);
+  if (want('map')) { await check(page, `${P}-10-map`); if (SHOTS && vp === 'm390') await page.screenshot({ path: path.join(OUT, `${P}-11-map-full.png`), fullPage: true }); }
+  if (want('stage')) { await page.goto(BASE + '/#/stage/0'); await page.waitForSelector('.stagev'); await check(page, `${P}-20-stage`); }
+  const practice = await page.evaluate(async () => (await import('./js/games.js')).practiceFor(0));
+  if (want('play')) for (const g of ['intro', practice[0], practice[1]]) {
+    if (!g) continue;
+    await page.goto(BASE + `/#/play/0/${g}`); await page.waitForSelector('.game', { timeout: 10000 }); await sleep(500);
+    await check(page, `${P}-3${g === 'intro' ? 0 : practice.indexOf(g) + 1}-play-${g}`);
+  }
+  if (want('feedback')) {
+    await page.goto(BASE + `/#/play/0/${practice.find(g => ['listen', 'pics', 'fill', 'match'].includes(g)) || practice[0]}`); await page.waitForSelector('.game'); await sleep(500);
+    await page.evaluate(() => { const o = [...document.querySelectorAll('.opts .opt:not([disabled])')]; const b = o.find(x => !x._ok); if (b) { b.click(); return; }
+      const t = [...document.querySelectorAll('button.tile:not([disabled])')]; const e = t.find(x => x.side === 'en'); const w = e && t.find(x => x.side === 'he' && x.w.n !== e.w.n); if (e && w) { e.click(); w.click(); } });
+    await sleep(200); await check(page, `${P}-34-feedback-wrong`);
+  }
+  if (want('result') && ['m390', 'd1280', 'm360'].includes(vp)) { await page.goto(BASE + '/#/play/0/intro'); await page.waitForSelector('.game'); await solve(page); await sleep(1600); await check(page, `${P}-40-result`); }
+  for (const [r, n] of [['study', 50], ['ach', 60], ['shop', 70], ['me', 80]]) if (want(r)) { await page.goto(BASE + '/#/' + r); await sleep(400); await check(page, `${P}-${n}-${r}`); }
+  if (want('parent') && first) {
+    await page.goto(BASE + '/#/parent'); await sleep(300);
+    const a = await page.locator('.gatebox .big').textContent().catch(() => null);
+    if (a) { const [x, y] = a.match(/\d+/g).map(Number); await page.fill('.gatebox input', String(x * y)); await page.click('.gatebox .btn.primary'); await page.waitForSelector('.kpis'); await check(page, `${P}-90-parent`); }
+  }
+  await ctx.close();
+}
+(async () => {
+  const browser = await launch();
+  for (const vp of ONLYVP) { let first = true; for (const g of GR) { try { await run(browser, vp, g, first); } catch (e) { errors.push(`${vp}-g${g} FAIL ${e.message.split('\n')[0]}`); } first = false; process.stdout.write(`.${vp}/${g}`); } }
+  await browser.close();
+  const sum = {}; for (const f of findings) sum[f.k] = (sum[f.k] || 0) + 1;
+  fs.writeFileSync(path.join(OUT, `audit${tag ? '-' + tag : ''}.json`), JSON.stringify({ screensChecked, summary: sum, errors, findings }, null, 1));
+  console.log(`\nscreens ${screensChecked} findings ${JSON.stringify(sum)} errors ${errors.length}`); errors.slice(0, 20).forEach(e => console.log(e));
+})();

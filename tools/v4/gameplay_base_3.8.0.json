@@ -1,0 +1,1095 @@
+{
+ "1": {
+  "track": "early",
+  "theme": "kids",
+  "pace": 1.5,
+  "stages": 6,
+  "practice": [
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ]
+  ],
+  "pool": [
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ]
+  ],
+  "mapShortcuts": [],
+  "nodes": 6,
+  "worlds": 1
+ },
+ "2": {
+  "track": "early",
+  "theme": "kids",
+  "pace": 1.5,
+  "stages": 6,
+  "practice": [
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ]
+  ],
+  "pool": [
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ],
+   [
+    "pics",
+    "memory"
+   ]
+  ],
+  "mapShortcuts": [],
+  "nodes": 6,
+  "worlds": 1
+ },
+ "3": {
+  "track": "pre1",
+  "theme": "kids",
+  "pace": 1.5,
+  "stages": 16,
+  "practice": [
+   [
+    "pics",
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "pics",
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "pics",
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "pics",
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "pics",
+    "match",
+    "listen",
+    "memory",
+    "scramble"
+   ],
+   [
+    "pics",
+    "match",
+    "listen",
+    "memory",
+    "scramble"
+   ]
+  ],
+  "pool": [
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ]
+  ],
+  "mapShortcuts": [],
+  "nodes": 16,
+  "worlds": 2
+ },
+ "4": {
+  "track": "pre1",
+  "theme": "kids",
+  "pace": 1.5,
+  "stages": 16,
+  "practice": [
+   [
+    "match",
+    "listen",
+    "memory",
+    "scramble"
+   ],
+   [
+    "match",
+    "listen",
+    "memory",
+    "scramble"
+   ],
+   [
+    "match",
+    "listen",
+    "memory",
+    "scramble"
+   ],
+   [
+    "match",
+    "listen",
+    "memory",
+    "scramble"
+   ],
+   [
+    "match",
+    "listen",
+    "memory",
+    "scramble"
+   ],
+   [
+    "match",
+    "listen",
+    "memory",
+    "scramble"
+   ]
+  ],
+  "pool": [
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ]
+  ],
+  "mapShortcuts": [],
+  "nodes": 16,
+  "worlds": 2
+ },
+ "6": {
+  "track": "b1c2",
+  "theme": "kids",
+  "pace": 1.5,
+  "stages": 50,
+  "practice": [
+   [
+    "match",
+    "listen",
+    "memory",
+    "scramble",
+    "fill"
+   ],
+   [
+    "match",
+    "listen",
+    "memory",
+    "scramble",
+    "fill"
+   ],
+   [
+    "match",
+    "listen",
+    "memory",
+    "scramble",
+    "fill"
+   ],
+   [
+    "match",
+    "listen",
+    "memory",
+    "scramble",
+    "fill"
+   ],
+   [
+    "match",
+    "listen",
+    "memory",
+    "scramble",
+    "fill"
+   ],
+   [
+    "match",
+    "listen",
+    "memory",
+    "scramble",
+    "fill"
+   ]
+  ],
+  "pool": [
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ],
+   [
+    "match",
+    "listen",
+    "memory"
+   ]
+  ],
+  "mapShortcuts": [],
+  "nodes": 50,
+  "worlds": 7
+ },
+ "7": {
+  "track": "g7",
+  "theme": "arcade",
+  "pace": 1,
+  "stages": 85,
+  "practice": [
+   [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ]
+  ],
+  "pool": [
+   [
+    "match",
+    "blitz",
+    "listen",
+    "scramble"
+   ],
+   [
+    "match",
+    "blitz",
+    "listen",
+    "scramble"
+   ],
+   [
+    "match",
+    "blitz",
+    "listen",
+    "scramble"
+   ],
+   [
+    "match",
+    "blitz",
+    "listen",
+    "scramble"
+   ],
+   [
+    "match",
+    "blitz",
+    "listen",
+    "scramble"
+   ],
+   [
+    "match",
+    "blitz",
+    "listen",
+    "scramble"
+   ]
+  ],
+  "mapShortcuts": [],
+  "nodes": 85,
+  "worlds": 11
+ },
+ "8": {
+  "track": "g7",
+  "theme": "arcade",
+  "pace": 1,
+  "stages": 85,
+  "practice": [
+   [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ]
+  ],
+  "pool": [
+   [
+    "match",
+    "blitz",
+    "listen",
+    "scramble"
+   ],
+   [
+    "match",
+    "blitz",
+    "listen",
+    "scramble"
+   ],
+   [
+    "match",
+    "blitz",
+    "listen",
+    "scramble"
+   ],
+   [
+    "match",
+    "blitz",
+    "listen",
+    "scramble"
+   ],
+   [
+    "match",
+    "blitz",
+    "listen",
+    "scramble"
+   ],
+   [
+    "match",
+    "blitz",
+    "listen",
+    "scramble"
+   ]
+  ],
+  "mapShortcuts": [],
+  "nodes": 85,
+  "worlds": 11
+ },
+ "11": {
+  "track": "b3c1",
+  "theme": "bagrut",
+  "pace": 1,
+  "stages": 74,
+  "practice": [
+   [
+    "fill",
+    "forms",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "forms",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "forms",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "forms",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "forms",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "forms",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ]
+  ],
+  "pool": [
+   [
+    "fill",
+    "forms",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "forms",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "forms",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "forms",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "forms",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "forms",
+    "match",
+    "blitz"
+   ]
+  ],
+  "mapShortcuts": [
+   "קטע קריאה",
+   "משפחות מילים",
+   "כל המילים"
+  ],
+  "nodes": 74,
+  "worlds": 10
+ },
+ "12": {
+  "track": "g7",
+  "theme": "bagrut",
+  "pace": 1,
+  "stages": 85,
+  "practice": [
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ]
+  ],
+  "pool": [
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ]
+  ],
+  "mapShortcuts": [
+   "כל המילים"
+  ],
+  "nodes": 85,
+  "worlds": 11
+ },
+ "131": {
+  "track": "acad",
+  "theme": "bagrut",
+  "pace": 1,
+  "stages": 80,
+  "practice": [
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ]
+  ],
+  "pool": [
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "match",
+    "blitz"
+   ]
+  ],
+  "mapShortcuts": [
+   "כל המילים"
+  ],
+  "nodes": 80,
+  "worlds": 10
+ },
+ "132": {
+  "track": "tech",
+  "theme": "bagrut",
+  "pace": 1,
+  "stages": 37,
+  "practice": [
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ]
+  ],
+  "pool": [
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "match",
+    "blitz"
+   ]
+  ],
+  "mapShortcuts": [
+   "כל המילים"
+  ],
+  "nodes": 37,
+  "worlds": 9
+ },
+ "133": {
+  "track": "c2",
+  "theme": "bagrut",
+  "pace": 1,
+  "stages": 25,
+  "practice": [
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ]
+  ],
+  "pool": [
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ]
+  ],
+  "mapShortcuts": [
+   "כל המילים"
+  ],
+  "nodes": 25,
+  "worlds": 4
+ },
+ "134": {
+  "track": "c1",
+  "theme": "bagrut",
+  "pace": 1,
+  "stages": 15,
+  "practice": [
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ]
+  ],
+  "pool": [
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ],
+   [
+    "fill",
+    "match",
+    "blitz"
+   ]
+  ],
+  "mapShortcuts": [
+   "כל המילים"
+  ],
+  "nodes": 15,
+  "worlds": 4
+ }
+}

@@ -1,8 +1,8 @@
 // Mini-games. Each game gets a Session (scoring, combo, feedback) and resolves when finished.
-import { h, put, en, shuffle, sample, sleep, clamp, toast, posHe, overlaps, reduced } from './util.js';
+import { h, put, en, shuffle, sample, sleep, clamp, toast, posHe, overlaps, reduced, ic, num, announce, heMixed } from './util.js';
 import { S, answer, gainXp, gainCoins, comboMult, save } from './store.js';
 import { playWord, playUrl, sfx, stop as stopAudio } from './audio.js';
-import { D, W, distractors, stageSentences, scrambleWord, phraseTiles, themeOf, isEarly, TRACKS, PER_WORLD } from './data.js';
+import { D, W, distractors, stageSentences, scrambleWord, phraseTiles, themeOf, skinOf, tone, isEarly, TRACKS, PER_WORLD } from './data.js';
 
 export const GAMES = {
   intro:   { icon: '📖', name: 'הכירו את המילים', short: 'כרטיסיות', desc: 'שמעו, ראו וזכרו – מילים חדשות ב־30 שניות' },
@@ -60,23 +60,36 @@ export function practiceFor(i) {
 export const missionPool = i => early() ? ['pics', 'memory'] : theme() === 'kids' ? ['match', 'listen', 'memory'] : theme() === 'bagrut' ? practiceFor(i).filter(g => ['fill', 'forms', 'blitz', 'match'].includes(g)) : ['match', 'blitz', 'listen', 'scramble'];
 // review #5: grades 1–2 can't read yet – no XP numbers, turn counter or combo text in games (icons only)
 const tiny = () => +(S.profile?.grade || 7) <= 2;
-const label = w => w.en + (w.m ? ` (${w.m})` : '');
+const labelTxt = w => w.en + (w.m ? ` (${w.m})` : '');
+/** answer text: the word, and its disambiguating gloss as a separate small line (gloss-m) */
+const label = w => w.m ? h('span.en', { lang: 'en', dir: 'ltr' }, w.en, h('small.gloss-m', ` (${w.m})`)) : en(w.en);
+const optFace = o => typeof o.text === 'string' ? (o.lang === 'en' ? en(o.text) : heMixed(o.text)) : o.text;
+const optName = o => o.label || (typeof o.text === 'string' ? o.text : o.text.textContent);
+/** ✓ on the right answer, ✕ on a wrong pick (meaning never by colour alone) + one polite announcement */
+function markOpts(grid, btn, ok, opts) {
+  grid.querySelectorAll('button').forEach(b => { if (b._ok) { b.classList.add('right'); b.append(h('span.mark.ok', ic('check'))); } });
+  if (!ok && btn) btn.append(h('span.mark.no', ic('x')));
+  const right = opts.find(o => o.ok);
+  announce(ok ? 'נכון' : `לא נכון – התשובה: ${right ? optName(right) : ''}`);
+}
 
 /** One play of one game: owns the top bar, combo, XP, and the result summary. */
 export class Session {
-  constructor(root, game, { onQuit, sub = '' } = {}) {
+  constructor(root, game, { onQuit, sub = '', title = null } = {}) {
     Object.assign(this, { game, ok: 0, bad: 0, xp: 0, coins: 0, combo: 0, maxCombo: 0, missed: new Set(), t0: Date.now(), dead: false, timers: new Set() });
     const g = GAMES[game];
     this.bar = h('div.gbar-fill');
-    this.comboEl = h('div.combo', { 'aria-live': 'polite' });
-    this.xpEl = tiny() ? h('div.gxp.kstars', { 'aria-hidden': 'true' }) : h('div.gxp', '0 XP');
+    this.comboEl = h('div.combo', { 'aria-hidden': 'true' });   // the answer itself is announced via #feedback; no double announcement
+    this.xpEl = tiny() ? h('div.gxp.kstars', { 'aria-hidden': 'true' }) : h('div.gxp', { dir: 'ltr' }, '0 XP');
     this.body = h('div.gbody');
     put(root, h('div.game.g-' + game,
       h('div.gtop',
-        h('button.icon-btn.quit', { 'aria-label': 'יציאה מהמשחק', onclick: () => onQuit?.() }, '✕'),
-        h('div.gtitle', h('span', g.icon), ' ', g.name, sub && h('small', ' · ' + sub)),
+        h('button.icon-btn.quit', { 'aria-label': 'יציאה מהמשחק', onclick: () => onQuit?.() }, ic('close')),
+        h('h1.gtitle', h('span', { 'aria-hidden': 'true' }, g.icon), ' ', title || g.name, sub && h('small', ' · ' + sub)),
         this.xpEl),
-      h('div.gbar', this.bar), this.comboEl, this.body));
+      h('div.gbar', { 'aria-hidden': 'true' }, this.bar), this.comboEl, this.body));
+    document.title = `${title || g.name} · English Quest`;
+    const t = root.querySelector('.gtitle'); if (t) { t.tabIndex = -1; try { t.focus({ preventScroll: true }); } catch {} }
   }
   progress(f) { this.bar.style.width = clamp(f, 0, 1) * 100 + '%'; }
   later(fn, ms) { const t = setTimeout(() => { this.timers.delete(t); if (!this.dead) fn(); }, ms); this.timers.add(t); return t; }
@@ -100,12 +113,13 @@ export class Session {
   wrong(w, el, srs = true) {
     if (srs && w) { answer(w.n, false); this.missed.add(w.n); }
     this.bad++; this.combo = 0; sfx('bad'); this.showCombo();
-    if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+    if (el && !reduced()) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
     this.juice(false);
     navigator.vibrate?.(60);
   }
   juice(good) {
-    if (S.settings && S.settings.juice === false) return;
+    // screen shake: boss battles only, arcade skin only, effects on (PLAN §4.6)
+    if (S.settings?.juice === false || reduced() || this.game !== 'boss' || skinOf(S.profile) !== 'arcade') return;
     const root = document.getElementById('app');
     if (!root) return;
     root.classList.remove('screen-shake'); void root.offsetWidth;
@@ -119,7 +133,9 @@ export class Session {
   }
   float(text, el) {
     const r = (el || this.body).getBoundingClientRect();
-    const f = h('div.floaty', { 'aria-hidden': 'true', 'data-t': text });   // decorative (+XP is also in the HUD); text drawn by CSS so the fade-out is not read/scanned as text f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.top + 'px';
+    if (reduced()) return;
+    const f = h('div.floaty', { 'aria-hidden': 'true', 'data-t': text });   // decorative (+XP is also in the HUD); text drawn by CSS so the fade-out is not read/scanned as text
+    f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.top + 'px';
     document.body.append(f); setTimeout(() => f.remove(), 900);
   }
   cheer(el) {
@@ -141,6 +157,7 @@ export class Session {
 }
 const starsFor = acc => acc >= .9 ? 3 : acc >= .7 ? 2 : 1;
 const wordHead = (w, big) => h('div.whead' + (big ? '.big' : ''), h('div.emoji', { 'aria-hidden': 'true' }, w.e || '✨'));
+const counter = (k, n, pre = '') => h('div.count', tiny() ? `${pre ? pre + ' ' : 'כרטיס '}${k} מתוך ${n}` : [pre && pre + ' ', h('bdi.num-ltr', { dir: 'ltr' }, `${k} / ${n}`)]);
 
 // ---------- generic multiple-choice question ----------
 /** resolves true/false; opts = [{text, ok, lang}] */
@@ -151,12 +168,12 @@ function choice(sess, { prompt, opts, w, timer = 0, onTimeout, onRight, onWrong,
     const grid = h('div.opts' + (cols ? '.c' + cols : '') + (pic ? '.pic' : ''));
     const finish = (ok, btn) => {
       if (done) return; done = true; clearInterval(sess.iv);
-      grid.querySelectorAll('button').forEach(b => { b.disabled = true; if (b._ok) b.classList.add('right'); });
+      grid.querySelectorAll('button').forEach(b => { b.disabled = true; }); markOpts(grid, btn, ok, opts);
       if (ok) { btn?.classList.add('pop'); sess.right(w, btn); onRight?.(); sess.later(() => resolve(true), 650); }
       else { btn?.classList.add('wrongc'); sess.wrong(w, btn || grid); onWrong?.(); sess.later(() => resolve(false), wrongPause); }
     };
     for (const o of opts) {
-      const b = h('button.opt', { onclick: () => finish(o.ok, b), 'aria-label': o.label }, o.lang === 'en' ? en(o.text) : o.text);
+      const b = h('button.opt', { onclick: () => finish(o.ok, b), 'aria-label': o.label }, optFace(o));
       b._ok = o.ok; grid.append(b);
     }
     const kids = [prompt, grid];
@@ -174,8 +191,8 @@ function choice(sess, { prompt, opts, w, timer = 0, onTimeout, onRight, onWrong,
   });
 }
 const heOpts = (w, prefer) => shuffle([{ text: w.he, ok: true }, ...distractors(w, 3, 'he', prefer).map(x => ({ text: x.he }))]);
-const enOpts = (w, prefer) => shuffle([{ text: label(w), ok: true, lang: 'en' }, ...distractors(w, 3, 'en', prefer).map(x => ({ text: label(x), lang: 'en' }))]);
-const audioBtn = (w, lang = 'en', big) => { const b = h('button.say' + (big ? '.big' : ''), { 'aria-label': lang === 'en' ? 'השמיעו באנגלית' : 'השמיעו בעברית', onclick: e => { e.stopPropagation(); playWord(w, lang, b); } }, big ? '🔊' : '🔊'); return b; };
+const enOpts = (w, prefer) => shuffle([{ text: label(w), label: labelTxt(w), ok: true, lang: 'en' }, ...distractors(w, 3, 'en', prefer).map(x => ({ text: label(x), label: labelTxt(x), lang: 'en' }))]);
+const audioBtn = (w, lang = 'en', big) => { const b = h('button.say' + (big ? '.big' : '') + (lang === 'he' ? '.he' : ''), { 'aria-label': lang === 'en' ? 'השמיעו באנגלית' : 'השמיעו בעברית', onclick: e => { e.stopPropagation(); playWord(w, lang, b); } }, ic('speaker')); return b; };
 
 // 🖼️ picture / letter answer (no reading needed)
 const picFace = w => lettersTrack() ? h('span.picletter', { lang: 'en', dir: 'ltr' }, w.en) : h('span.picemoji', { 'aria-hidden': 'true' }, w.e || '✨');
@@ -239,12 +256,12 @@ export async function intro(sess, words) {
         h('div.word.big', en(w.en), audioBtn(w)),
         w.m && h('div.mhint', en(`(${w.m})`)),
         h('div.pos', posHe(w.pos)),
-        h('div.he.big', w.he, audioBtn(w, 'he')),
-        h('div.count', `${i + 1} / ${words.length}`));
+        h('div.he.big', heMixed(w.he), audioBtn(w, 'he')),
+        counter(i + 1, words.length));
       const nav = h('div.row.navbtns',
-        h('button.btn.ghost', { disabled: i === 0, onclick: () => { i--; sfx('whoosh'); show(); } }, '→ הקודם'),
-        h('button.btn.ghost.small', { onclick: () => { sfx('whoosh'); resolve(); } }, 'דלגו ▶'),
-        h('button.btn.primary', { onclick: () => { if (++i >= words.length) resolve(); else { sfx('whoosh'); show(); } } }, i === words.length - 1 ? 'יאללה! 🎮' : 'הבא ←'));
+        h('button.btn.ghost', { disabled: i === 0, onclick: () => { i--; sfx('whoosh'); show(); } }, ic('back'), ' הקודם'),
+        h('button.btn.ghost.small', { onclick: () => { sfx('whoosh'); resolve(); } }, 'דלגו ', ic('fwd')),
+        h('button.btn.primary', { onclick: () => { if (++i >= words.length) resolve(); else { sfx('whoosh'); show(); } } }, i === words.length - 1 ? (['bagrut', 'adult'].includes(skinOf(S.profile)) ? 'לתרגול' : 'יאללה! 🎮') : ['הבא ', ic('fwd')]));
       put(sess.body, h('div.intro', card, nav));
       swipe(card, dir => { if (dir === 'next') nav.lastChild.click(); else if (i > 0) nav.firstChild.click(); });
       sess.later(async () => { await playWord(w, 'en'); if (!sess.dead && words[i] === w) { await sleep(120); if (words[i] === w && !sess.dead) playWord(w, 'he'); } }, 80);
@@ -254,7 +271,7 @@ export async function intro(sess, words) {
   stopAudio();
   for (const w of words) { const r = (S.tracks[S.profile.track].words[w.n] ||= { b: 0, due: 0, ok: 0, bad: 0, seen: 0 }); r.seen ||= Date.now(); }
   sess.xp += 20; gainXp(20); save();
-  return sess.summary({ stars: 3, acc: 1 });
+  return sess.summary({ stars: 3, acc: 1, words: words.length });
 }
 function swipe(el, cb) {
   let x0 = null;
@@ -267,7 +284,7 @@ export async function match(sess, words) {
   const ws = shuffle(words), rounds = safeRounds(ws, 4), free = untimed();
   sess.xpScale = .5; sess.comboCap = 2;   // review #3 #5: 12 easy pairs per round – per-answer XP in line with the other games
   let timeLeft = Math.round(60 * pace()), matched = 0; const total = ws.length;
-  const clock = h('div.clock', free ? '🐢' : String(timeLeft));
+  const clock = h('div.clock', { role: 'timer', 'aria-label': 'זמן שנותר', dir: 'ltr' }, free ? '🐢' : String(timeLeft));
   let over = false;
   await new Promise(resolve => {
     const tick = () => {
@@ -290,11 +307,19 @@ export async function match(sess, words) {
           eb.disabled = hb.disabled = true; eb.classList.add('done'); hb.classList.add('done');
           sess.right(eb.w, hb); timeLeft += 2; matched++; sess.progress(matched / total); playWord(eb.w, 'en');
           if (--left === 0) sess.later(() => play(r + 1), 350);
-        } else { sess.wrong(eb.w, eb); hb.classList.add('shake'); setTimeout(() => hb.classList.remove('shake'), 400); timeLeft = Math.max(0, timeLeft - 3); }
+          announce(`נכון: ${eb.w.en} = ${eb.w.he}`);
+        } else {
+          sess.wrong(eb.w, eb); timeLeft = Math.max(0, timeLeft - 3);
+          // ✕ + error border held ≥600ms on both picks (no animation needed to see it)
+          for (const t of [eb, hb]) { t.classList.add('miss'); const m = h('span.mark.no', ic('x')); t.append(m); setTimeout(() => { t.classList.remove('miss'); m.remove(); }, 650); }
+          if (!reduced()) { hb.classList.add('shake'); setTimeout(() => hb.classList.remove('shake'), 400); }
+          announce('לא נכון – נסו זוג אחר');
+        }
       };
-      for (const w of shuffle(set)) { const b = h('button.tile', { onclick: () => pick(b) }, en(label(w))); b.w = w; b.side = 'en'; L.append(b); }
-      for (const w of shuffle(set)) { const b = h('button.tile.he', { onclick: () => pick(b) }, w.he); b.w = w; b.side = 'he'; R.append(b); }
-      put(sess.body, h('div.matchwrap', h('div.mhead', h('span.qhint', 'לחצו על מילה ועל הפירוש שלה'), clock), h('div.cols', R, L), h('div.count', `סיבוב ${r + 1} / ${rounds.length}`)));
+      // one 2-column grid (grid-auto-rows:1fr) → every row the same height; Hebrew column first in DOM (right side in RTL)
+      shuffle(set).forEach((w, k) => { const b = h('button.tile', { style: { gridRow: k + 1, gridColumn: 2 }, onclick: () => pick(b) }, label(w)); b.w = w; b.side = 'en'; L.append(b); });
+      shuffle(set).forEach((w, k) => { const b = h('button.tile.he', { style: { gridRow: k + 1, gridColumn: 1 }, onclick: () => pick(b) }, heMixed(w.he)); b.w = w; b.side = 'he'; R.append(b); });
+      put(sess.body, h('div.matchwrap', h('div.mhead', h('span.qhint', 'לחצו על מילה ועל הפירוש שלה'), clock), h('div.cols', R, L), counter(r + 1, rounds.length, 'סיבוב')));
     };
     play(0);
   });
@@ -342,9 +367,9 @@ function spellOne(sess, { w, word, tiles }) {
     let tries = 0; const filled = []; // indexes into pieces
     const slots = h('div.slots' + (word ? '' : '.words'), { dir: 'ltr', style: { '--n': pieces.length } });
     const bank = h('div.bank', { dir: 'ltr' });
-    const hintBtn = h('button.btn.small.hint', { onclick: () => hint() }, `💡 רמז (${S.powers.hint})`);
+    const hintBtn = h('button.btn.small.hint', { onclick: () => hint() }, `💡 רמז (${S.powers.hint})`);   // label updated in render()
     const render = () => {
-      put(slots, pieces.map((_, i) => h('button.slot' + (filled[i] != null ? '.full' : ''), { onclick: () => { if (filled[i] != null && !lock) { filled.splice(i, 1); sfx('tap'); render(); } } }, filled[i] != null ? pieces[filled[i]] : '')));
+      put(slots, pieces.map((_, i) => h('button.slot' + (filled[i] != null ? '.full' : ''), { 'aria-label': filled[i] != null ? `${pieces[filled[i]]} – הסרה` : `משבצת ${i + 1} ריקה`, onclick: () => { if (filled[i] != null && !lock) { filled.splice(i, 1); sfx('tap'); render(); } } }, filled[i] != null ? pieces[filled[i]] : '')));
       put(bank, order.map(i => h('button.ltr' + (word ? '' : '.wtile'), { disabled: filled.includes(i), onclick: () => { if (lock || filled.includes(i) || filled.length >= pieces.length) return; filled.push(i); sfx('tap'); render(); if (filled.length === pieces.length) check(); } }, pieces[i])));
       hintBtn.textContent = `💡 רמז (${S.powers.hint})`;
     };
@@ -352,13 +377,13 @@ function spellOne(sess, { w, word, tiles }) {
     const check = () => {
       const got = filled.map(i => pieces[i]).join(word ? '' : ' ');
       if (got === target) {
-        lock = true; slots.classList.add('solved');
+        lock = true; slots.classList.add('solved'); slots.append(h('span.mark.ok', ic('check'))); announce(`נכון: ${target}`);
         if (tries === 0) sess.right(w, slots); else { sess.combo = 0; sess.showCombo(); sfx('ok'); }
         playWord(w, 'en'); sess.later(() => resolve(tries === 0), 900);
       } else {
         tries++;
-        if (tries === 1) { lock = true; sess.wrong(w, slots); toast('כמעט! נסו שוב 💪', 1100); sess.later(() => { filled.length = 0; lock = false; render(); }, 450); }   // lock: taps during the reset could trigger a 2nd check
-        else { lock = true; sess.wrong(null, slots); filled.length = 0; pieces.forEach((_, i) => filled.push(i)); render(); slots.classList.add('revealed'); playWord(w, 'en'); sess.later(() => resolve(false), 1800); }
+        if (tries === 1) { lock = true; sess.wrong(w, slots); slots.classList.add('miss'); const m = h('span.mark.no', ic('x')); slots.append(m); announce('לא בדיוק – נסו שוב'); toast('כמעט! נסו שוב 💪', 1100); sess.later(() => { slots.classList.remove('miss'); filled.length = 0; lock = false; render(); }, 600); }   // lock: taps during the reset could trigger a 2nd check; ✕ held 600ms
+        else { lock = true; sess.wrong(null, slots); filled.length = 0; pieces.forEach((_, i) => filled.push(i)); render(); slots.classList.add('revealed', 'miss'); slots.append(h('span.mark.no', ic('x'))); announce(`התשובה: ${target}`); playWord(w, 'en'); sess.later(() => resolve(false), 1800); }
       }
     };
     const hint = () => {
@@ -375,7 +400,7 @@ function spellOne(sess, { w, word, tiles }) {
     render();
     put(sess.body, h('div.spell', { 'data-n': w.n },
       h('div.qhint', word ? 'סדרו את האותיות למילה באנגלית' : 'סדרו את המילים לביטוי באנגלית'),
-      wordHead(w, true), h('div.he.big', w.he, w.m && h('small', en(` (${w.m})`))),
+      wordHead(w, true), h('div.he.big', heMixed(w.he), w.m && h('small', en(` (${w.m})`))),
       slots, bank,
       h('div.row', hintBtn, h('button.btn.small.ghost', { onclick: () => { if (!lock) { filled.pop(); sfx('tap'); render(); } } }, '⌫ מחיקה'), audioBtn(w))));
   });
@@ -405,20 +430,24 @@ export async function memory(sess, words) {
     const grid = h('div.mgrid');
     for (const c of cards) {
       const face = early() ? h('div.face.picface', picFace(c.w)) : c.side === 'en' ? h('div.face', h('span.memo-emoji', c.w.e || ''), en(c.w.en)) : h('div.face.he', c.w.he);
-      const b = h('button.mcard', { 'aria-label': 'קלף', onclick: () => flip(b) }, h('div.inner', h('div.back', '❓'), face));
+      const b = h('button.mcard', { 'aria-label': 'קלף סגור', onclick: () => flip(b) }, h('div.inner', h('div.back', { 'aria-hidden': 'true' }, '✦'), face));
       b.c = c; grid.append(b);
     }
     const flip = b => {
       if (busy || b.classList.contains('open') || sess.dead) return;
-      b.classList.add('open'); sfx('flip'); open.push(b);
+      b.classList.add('open'); sfx('flip'); open.push(b); b.setAttribute('aria-label', 'קלף: ' + (b.c.side === 'en' || early() ? b.c.w.en : b.c.w.he));
       if (b.c.side === 'en' || early()) playWord(b.c.w, 'en');
       if (open.length < 2) return;
       moves++; movesEl.textContent = moves;
       const [a, c] = open; open = [];
       if (a.c.w.n === c.c.w.n) {
-        a.classList.add('matched'); c.classList.add('matched'); sess.right(a.c.w, c, false); pairs++; sess.progress(pairs / ws.length);
+        a.classList.add('matched'); c.classList.add('matched'); a.append(h('span.mark.ok', ic('check'))); c.append(h('span.mark.ok', ic('check'))); announce(`זוג: ${a.c.w.en} = ${a.c.w.he}`); sess.right(a.c.w, c, false); pairs++; sess.progress(pairs / ws.length);
         if (pairs === ws.length) sess.later(resolve, 700);
-      } else { busy = true; sess.combo = 0; sess.showCombo(); sess.later(() => { a.classList.remove('open'); c.classList.remove('open'); busy = false; }, 850); }
+      } else {
+        busy = true; sess.combo = 0; sess.showCombo(); announce('לא זוג');
+        const ms = [a, c].map(x => { x.classList.add('miss'); const m = h('span.mark.no', ic('x')); x.append(m); return m; });
+        sess.later(() => { for (const x of [a, c]) { x.classList.remove('open', 'miss'); x.setAttribute('aria-label', 'קלף סגור'); } ms.forEach(m => m.remove()); busy = false; }, 850);
+      }
     };
     put(sess.body, h('div.memory', h('div.mhead', h('span.qhint', 'מצאו את הזוגות', sayUi(11103)), !tiny() && h('span.moves', 'תורות: ', movesEl)), grid));
   });
@@ -427,17 +456,17 @@ export async function memory(sess, words) {
 }
 
 // ---------- ⚔️ boss battle / 🔁 review (mixed question types) ----------
-export async function boss(sess, words, { world, hearts = 3, stageIdx, review = false }) {
+export async function boss(sess, words, { world, hearts = 3, stageIdx, review = false }) {   // world = chapterMeta(...) (skin-aware names)
   const hp0 = review ? words.length : Math.min(10, words.length); let hp = hp0, lives = hearts; const maxLives = hearts;
   const queue = shuffle(words).slice(0, hp0); const pool = words;
   const sents = new Map();
   for (const w of words) { const l = D.sent[w.n] || []; if (l.length) sents.set(w.n, { ...l[Math.floor(Math.random() * l.length)], n: w.n }); }
-  const hpFill = h('div.hpfill'); const heartsEl = h('div.hearts'); const bossEl = h('div.boss-emoji', { 'aria-hidden': 'true' }, review ? '🦉' : world.boss);
-  const drawHearts = () => put(heartsEl, Array.from({ length: maxLives }, (_, i) => h('span' + (i < lives ? '' : '.lost'), i < lives ? '❤️' : '🖤')));
+  const hpFill = h('div.hpfill'); const heartsEl = h('div.hearts', { role: 'img' }); const bossEl = h('div.boss-emoji', { 'aria-hidden': 'true' }, review ? '🦉' : world.boss);
+  const drawHearts = () => { heartsEl.setAttribute('aria-label', `חיים: ${lives} מתוך ${maxLives}`); put(heartsEl, Array.from({ length: maxLives }, (_, i) => h('span' + (i < lives ? '' : '.lost'), { 'aria-hidden': 'true' }, i < lives ? '❤️' : '🖤'))); };
   const arena = h('div.arena', h('div.bossbox', bossEl, h('div.bossname', review ? 'ינשוף החזרה' : world.bossName), h('div.hp', hpFill)), !review && heartsEl);
   const area = h('div.qarea');
   put(sess.body, h('div.battle', arena, area)); drawHearts();
-  if (!review) { sfx('boss'); sess.burst('⚔️ הבוס תוקף!'); }
+  if (!review) { sfx('boss'); sess.burst(tone('bossStart', skinOf(S.profile), { n: world.n, name: world.bossName })); }
   // questions render into `area` instead of the whole body
   const realBody = sess.body; sess.body = area;
   const types = early() ? ['pic'] : theme() === 'kids' ? ['enhe', 'listen', 'enhe', 'fill'] : ['enhe', 'listen', 'fill', 'heen'];
@@ -470,7 +499,7 @@ export async function blitz(sess, words, { target = 14 } = {}) {
   const pool = shuffle(words);
   let lives = 3, score = 0, i = 0, streakOk = 0;
   const ghost = S.rival?.bestBlitz || 35;
-  const livesEl = h('span.lives', '❤️❤️❤️');
+  const livesEl = h('span.lives', { role: 'img', 'aria-label': 'חיים: 3' }, '❤️❤️❤️');
   const scoreEl = h('span.score', '0');
   const ghostEl = h('span.ghost', `👻 ${ghost}`);
   const timerFill = h('div');
@@ -482,7 +511,7 @@ export async function blitz(sess, words, { target = 14 } = {}) {
   put(sess.body, wrap);
   sfx('blitz');
 
-  const drawLives = () => { livesEl.textContent = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives); };
+  const drawLives = () => { livesEl.textContent = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives); livesEl.setAttribute('aria-label', `חיים: ${lives}`); };
   drawLives();
 
   while (lives > 0 && i < target && !sess.dead) {
@@ -492,7 +521,7 @@ export async function blitz(sess, words, { target = 14 } = {}) {
     const asHe = Math.random() < 0.55;
     put(wordEl, asHe
       ? h('div', h('div.qhint', 'איך אומרים באנגלית?'), h('div.he.big', w.he))
-      : h('div', h('div.qhint', 'מה הפירוש?'), h('div.word', en(label(w)), audioBtn(w))));
+      : h('div', h('div.qhint', 'מה הפירוש?'), h('div.word', label(w), audioBtn(w))));
     if (!asHe) sess.later(() => playWord(w, 'en'), 40);
     else sfx('blitz');
 
@@ -502,12 +531,12 @@ export async function blitz(sess, words, { target = 14 } = {}) {
       const grid = h('div.opts');
       const finish = (good, btn) => {
         if (done) return; done = true; clearInterval(sess.iv);
-        grid.querySelectorAll('button').forEach(b => { b.disabled = true; if (b._ok) b.classList.add('right'); });
+        grid.querySelectorAll('button').forEach(b => { b.disabled = true; }); markOpts(grid, btn, good, opts);
         if (good) { btn?.classList.add('pop'); sess.right(w, btn); score += 5 + Math.min(10, sess.combo); scoreEl.textContent = score; streakOk++; resolve(true); }
         else { btn?.classList.add('wrongc'); sess.wrong(w, btn || grid); resolve(false); }
       };
       for (const o of opts) {
-        const b = h('button.opt', { onclick: () => finish(!!o.ok, b) }, o.lang === 'en' ? en(o.text) : o.text);
+        const b = h('button.opt', { onclick: () => finish(!!o.ok, b), 'aria-label': o.label }, optFace(o));
         b._ok = o.ok; grid.append(b);
       }
       const old = wrap.querySelector('.opts'); if (old) old.remove();
@@ -521,8 +550,8 @@ export async function blitz(sess, words, { target = 14 } = {}) {
       }, 50);
     });
 
-    if (!ok) { lives--; drawLives(); sfx('hurt'); if (lives <= 0) break; }
-    await sess.wait(ok ? 280 : 550);
+    if (!ok) { lives--; drawLives(); sfx('hurt'); if (lives <= 0) { await sess.wait(600); break; } }
+    await sess.wait(ok ? 280 : 600);   // ✕/✓ visible ≥600ms after a miss
   }
 
   sess.progress(1);
@@ -627,9 +656,9 @@ function buildOne(sess, it, w) {
     };
     const check = () => {
       const s = norm(got.map(i => pieces[i]).join(' '));
-      if (it.ans.map(norm).includes(s)) { lock = true; line.classList.add('solved'); tries ? (sfx('ok'), sess.ok++) : sess.right(w, line); sess.later(() => resolve(tries === 0), 900); }
-      else if (++tries < 2) { sess.wrong(w, line); toast('כמעט! נסו שוב 💪', 1100); sess.later(() => { got.length = 0; render(); }, 450); }
-      else { lock = true; sess.wrong(null, line); put(line, h('div.reveal', { lang: 'en' }, it.s)); sess.later(() => resolve(false), 2000); }
+      if (it.ans.map(norm).includes(s)) { lock = true; line.classList.add('solved'); line.append(h('span.mark.ok', ic('check'))); announce('נכון'); tries ? (sfx('ok'), sess.ok++) : sess.right(w, line); sess.later(() => resolve(tries === 0), 900); }
+      else if (++tries < 2) { lock = true; sess.wrong(w, line); line.classList.add('miss'); line.append(h('span.mark.no', ic('x'))); announce('לא בדיוק – נסו שוב'); toast('כמעט! נסו שוב 💪', 1100); sess.later(() => { line.classList.remove('miss'); got.length = 0; lock = false; render(); }, 600); }
+      else { lock = true; sess.wrong(null, line); line.classList.add('miss'); put(line, h('div.reveal', { lang: 'en' }, it.s), h('span.mark.no', ic('x'))); announce('התשובה: ' + it.s); sess.later(() => resolve(false), 2000); }
     };
     render();
     put(sess.body, h('div.spell', h('div.qhint', 'סדרו את המילים למשפט'), h('div.he.big', it.he), line, bank));
@@ -649,7 +678,7 @@ export async function cards(sess, words) {
       const btns = h('div.row.navbtns', h('button.btn.big.ghost', { onclick: () => { sess.wrong(w, card); resolve(false); } }, '😕 עוד לא'), h('button.btn.big.primary', { onclick: () => { sess.right(w, card); resolve(true); } }, '😎 ידעתי'));
       const card = h('button.card.flash', { 'aria-label': 'הפכו את הכרטיס', onclick: () => { if (card.classList.contains('flipped')) return; card.classList.add('flipped'); card.append(back); sess.body.querySelector('.q').append(btns); if (heFirst) playWord(w, 'en'); } },
         h('div.emoji.huge', { 'aria-hidden': 'true' }, w.e || '✨'), front, h('div.qhint', 'חשבו על התשובה ולחצו להפוך'));
-      put(sess.body, h('div.q', card, h('div.count', `${k + 1} / ${words.length}`)));
+      put(sess.body, h('div.q', card, counter(k + 1, words.length)));
       if (!heFirst) sess.later(() => playWord(w, 'en'), 100);
     });
     if (ok) knew++;
@@ -687,9 +716,9 @@ export async function typing(sess, words) {
       let tries = 0, done = false;
       const submit = () => {
         if (done) return; const r = checkTyped(inp.value, w);
-        if (r) { done = true; sess.right(w, inp); put(fb, r === 'near' ? h('span', '✅ כמעט מושלם – הכתיב: ', en(w.en)) : h('span', '✅ ', en(w.en))); playWord(w, 'en'); sess.later(() => resolve(tries === 0), r === 'near' ? 1600 : 800); }
-        else if (++tries < 2) { sess.wrong(null, inp); put(fb, `לא בדיוק. רמז: מתחיל ב־`, en(w.en.slice(0, 2) + '…')); inp.select(); }
-        else { done = true; sess.wrong(w, inp); put(fb, h('span', 'התשובה: ', en(w.en))); playWord(w, 'en'); sess.later(() => resolve(false), 1900); }
+        if (r) { done = true; inp.classList.remove('miss'); sess.right(w, inp); put(fb, r === 'near' ? h('span', '✅ כמעט מושלם – הכתיב: ', en(w.en)) : h('span', '✅ ', en(w.en))); playWord(w, 'en'); sess.later(() => resolve(tries === 0), r === 'near' ? 1600 : 800); }
+        else if (++tries < 2) { sess.wrong(null, inp); inp.classList.add('miss'); put(fb, h('span.mark.no', ic('x')), ` לא בדיוק. רמז: מתחיל ב־`, en(w.en.slice(0, 2) + '…')); inp.select(); }
+        else { done = true; sess.wrong(w, inp); inp.classList.add('miss'); put(fb, h('span.mark.no', ic('x')), h('span', ' התשובה: ', en(w.en))); playWord(w, 'en'); sess.later(() => resolve(false), 1900); }
       };
       inp.addEventListener('keydown', e => e.key === 'Enter' && submit());
       put(sess.body, h('div.q', h('div.prompt', h('div.qhint', 'איך כותבים באנגלית?'), wordHead(w), h('div.he.big', w.he), w.m && h('div.mhint', en(`(${w.m})`))),

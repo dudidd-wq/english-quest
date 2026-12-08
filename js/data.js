@@ -39,7 +39,50 @@ export function gradeTracks(grade, level = defaultLevel(grade)) {
   if (grade === 9) return ['g9'];
   return +level === 3 ? ['g7', 'g9'] : +level === 5 ? ['b3c1', 'b3c2'] : ['b3c1'];
 }
-export const themeOf = grade => +grade <= 6 ? 'kids' : +grade <= 9 ? 'arcade' : 'bagrut';
+export const themeOf = grade => +grade <= 6 ? 'kids' : +grade <= 9 ? 'arcade' : 'bagrut';   // GAMEPLAY (pace, games, missions) – unchanged
+/** VISUAL skin only (eq-4.0): never used for gameplay decisions. Grade 13 (post-12) gets its own adult look. */
+export const skinOf = p => { const g = +(p?.grade || 7); return g <= 6 ? 'kids' : g <= 9 ? 'arcade' : g <= 12 ? 'bagrut' : 'adult'; };
+/** tone table (PLAN §4.16): one place for age-dependent wording; {n} chapter number, {name} boss/world name */
+const TONE = {
+  nick:       { kids: 'נינג׳ה_המילים', arcade: 'נינג׳ה_המילים', bagrut: 'השם שלך', adult: 'השם שלך' },
+  bossBtn:    { kids: '⚔️ לבוס!', arcade: '⚔️ לבוס!', bagrut: 'בוחן פרק', adult: 'אתגר הפרק' },
+  bossGo:     { kids: '⚔️ לקרב!', arcade: '⚔️ לקרב!', bagrut: 'התחלת הבוחן', adult: 'התחלת האתגר' },
+  bossCard:   { kids: 'קרב בוס: {name}', arcade: 'קרב בוס: {name}', bagrut: 'בוחן פרק {n}', adult: 'אתגר הפרק · {name}' },
+  bossWaits:  { kids: 'הבוס מחכה: {name}', arcade: 'הבוס מחכה: {name}', bagrut: 'בוחן פרק {n} פתוח', adult: 'אתגר הפרק פתוח' },
+  bossSep:    { kids: '⚔️ הבוס', arcade: '⚔️ הבוס', bagrut: 'בוחן', adult: 'אתגר הפרק' },
+  bossLocked: { kids: 'שחקו עוד {k} כדי לפתוח את הבוס', arcade: 'שחקו עוד {k} כדי לפתוח את הבוס', bagrut: 'עוד {k} כדי לפתוח את הבוחן', adult: 'עוד {k} כדי לפתוח את האתגר' },
+  bossStart:  { kids: '⚔️ הבוס תוקף!', arcade: '⚔️ הבוס תוקף!', bagrut: 'בוחן פרק {n} מתחיל', adult: 'אתגר הפרק מתחיל' },
+  bossWin:    { kids: 'ניצחתם את {name}!', arcade: 'ניצחתם את {name}!', bagrut: 'הבוחן הושלם', adult: 'האתגר הושלם · {name}' },
+  worldWin:   { kids: '🏆 כבשתם את {name}!', arcade: '🏆 כבשתם את {name}!', bagrut: 'פרק {n} הושלם', adult: 'הפרק הושלם · {name}' },
+  bossLose:   { kids: 'אוי! הבוס ניצח הפעם', arcade: 'אוי! הבוס ניצח הפעם', bagrut: 'הבוחן לא עבר הפעם', adult: 'האתגר לא עבר הפעם' },
+  stageSub:   { kids: 'הכירו את המילים ואז יוצאים לקרב', arcade: 'הכירו את המילים ואז יוצאים לקרב', bagrut: 'הכירו את המילים ואז תרגלו', adult: 'הכירו את המילים ואז תרגלו' },
+  bossSub:    { kids: '2–3 דקות של אקשן. מוכנים?', arcade: '2–3 דקות של אקשן. מוכנים?', bagrut: 'כ־3 דקות · שאלות מעורבות על מילות השלב', adult: 'כ־3 דקות · שאלות מעורבות על מילות השלב' },
+  introBtn:   { kids: '🚀 בואו נכיר', arcade: '🚀 בואו נכיר', bagrut: 'התחילו היכרות', adult: 'התחילו היכרות' },
+  perfect:    { kids: 'מושלם! 🤩', arcade: 'מושלם!', bagrut: 'מצוין · {ok}/{all}', adult: '{ok}/{all} נכונות' },
+  good:       { kids: 'כל הכבוד! 😎', arcade: 'כל הכבוד!', bagrut: 'טוב מאוד · {ok}/{all}', adult: '{ok}/{all} נכונות' },
+  okay:       { kids: 'יפה! עוד סיבוב? 💪', arcade: 'יפה! עוד סיבוב?', bagrut: '{ok}/{all} · כדאי סיבוב נוסף', adult: '{ok}/{all} נכונות · כדאי סיבוב נוסף' },
+  bossTitle:  { kids: 'קרב בוס', arcade: 'קרב בוס', bagrut: 'בוחן פרק {n}', adult: 'אתגר הפרק' },
+  bossDesc:   { kids: 'נצחו את הבוס כדי לעבור שלב!', arcade: 'נצחו את הבוס כדי לעבור שלב!', bagrut: 'שאלות מעורבות על מילות השלב', adult: 'שאלות מעורבות על מילות השלב' },
+  lockedStage:{ kids: '🔒 נצחו את הבוס של השלב הקודם', arcade: '🔒 נצחו את הבוס של השלב הקודם', bagrut: '🔒 השלימו את הבוחן של השלב הקודם', adult: '🔒 השלימו את האתגר של השלב הקודם' },
+  rival:      { kids: '👻 יריב מקומי: ', arcade: '👻 יריב מקומי: ', bagrut: 'השיא שלך', adult: 'השיא שלך' },
+  lose:       { kids: 'לא נורא – כל טעות מלמדת. נסו שוב מיד!', arcade: 'לא נורא – כל טעות מלמדת. נסו שוב מיד!', bagrut: 'המילים שפספסת נכנסו לחזרה. אפשר לנסות שוב מיד.', adult: 'המילים שפספסת נכנסו לחזרה. אפשר לנסות שוב מיד.' },
+};
+/** fixed game strings (achievements, daily challenge, shop) re-worded for the calm skins: no "בוס" for bagrut/adult */
+const CALM = {
+  'נצחו בוס אחד': ['השלימו בוחן אחד', 'השלימו אתגר פרק אחד'],
+  'לב רביעי בקרב בוס': ['ניסיון רביעי בבוחן', 'ניסיון רביעי באתגר הפרק'],
+  'מלך הבוסים': ['אלוף הבחנים', 'אלוף האתגרים'],
+  'מנצחי בוסים': ['בוחן ראשון', 'אתגר ראשון'],
+  'צייד בוסים': ['10 בחנים', '10 אתגרים'],
+  'נצחו 10 בוסים': ['השלימו 10 בחנים', 'השלימו 10 אתגרי פרק'],
+  'נצחו בוס בלי לאבד לב': ['השלימו בוחן בלי לאבד לב', 'השלימו אתגר פרק בלי לאבד לב'],
+};
+export const calmCopy = (str, skin) => { const r = CALM[str]; return r && (skin === 'bagrut' || skin === 'adult') ? r[skin === 'bagrut' ? 0 : 1] : str; };
+export function tone(key, skin, vars = {}) {
+  const row = TONE[key]; let t = row ? (row[skin] ?? row.kids) : key;
+  for (const [k, v] of Object.entries(vars)) t = t.replaceAll('{' + k + '}', v);
+  return t;
+}
 export const gradeLabel = p => p ? (+p.grade === 13 ? GRADES[13] : `כיתה ${GRADES[p.grade] || ''}`) + (+p.grade >= 10 ? ` · ${LEVELS[p.level] || ''}` : '') : '';
 export const WORLDS = [
   { name: 'אי הקוקוסים', icon: '🌴', bg: ['#14b8a6', '#0ea5e9'], boss: '🦀', bossName: 'סרטן הענק', story: 'גלים מביאים מילים חדשות — כבשו את החוף!' },
@@ -128,6 +171,16 @@ export function worldAt(wi) {
   return L[wi % L.length];
 }
 export const world = i => worldAt(worldOf(i));
+/** the ONE source for chapter/boss names on every screen (map, stage header, boss arena, result, parent area).
+ *  bagrut: neutral "פרק N · שלבים a–b" + "בוחן פרק N"; adult: its own academic chapter names; kids/arcade: islands. */
+export function chapterMeta(wi, skin) {
+  const w = worldAt(wi), n = wi + 1, a = wi * PER_WORLD + 1, b = chapterEnd(wi);
+  const fast = D && D.fast != null && wi * PER_WORLD >= D.fast;
+  const range = a === b ? `שלב ${a}` : `שלבים ${a}–${b}`;
+  if (skin === 'bagrut') return { ...w, n, icon: fast ? '⚡' : w.icon, name: `פרק ${n}`, sub: (fast ? 'חזרה מהירה · ' : '') + range, label: 'פרק', boss: '📝', bossName: `בוחן פרק ${n}`, bossLabel: 'בוחן', story: fast ? w.story : null };
+  if (skin === 'adult') return { ...w, n, sub: range, label: 'פרק', bossLabel: 'אתגר הפרק' };
+  return { ...w, n, sub: range, label: 'אי', bossLabel: 'בוס האי' };
+}
 
 /** k wrong options for word w (field = 'he' | 'en'), same part of speech first, never a synonym/duplicate */
 export function distractors(w, k = 3, field = 'he', prefer = []) {
