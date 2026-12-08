@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // eq-4.0.0 PLAN §10.2 per-game feedback: after a WRONG answer every game shows a ✕ mark (.mark.no) + error state and announces it
-// in #feedback (role=status); after a RIGHT answer a ✓ (.mark.ok or the correct option marked). EQ_URL=... node tools/v4/test_feedback.js
+// in #feedback (role=status); then a RIGHT answer on the same screen shows a ✓ (.mark.ok; typing: ✅ in its .fb) + "נכון/זוג" – every case, no silent skips.
+// talk (speech recognition) and reading are not driven here: reading uses choice() (covered by pics/listen/fill), talk/buildOne shares spellOne's slot marks (scramble). EQ_URL=... node tools/v4/test_feedback.js
 const { BASE, sleep, launch, onboard } = require('./common');
 const errs = [], log = []; const ok = (c, m) => { (c ? log : errs).push((c ? 'PASS ' : 'FAIL ') + m); };
 const state = page => page.evaluate(() => ({ no: document.querySelectorAll('.mark.no').length, okm: document.querySelectorAll('.mark.ok').length, miss: document.querySelectorAll('.miss, .opt.wrong, .opt.bad').length, live: (document.getElementById('feedback')?.textContent || document.querySelector('.fb[aria-live], .fb[role=status]')?.textContent || '').trim() }));
@@ -8,6 +9,19 @@ async function open(page, route) { await page.goto(BASE + '/#/map'); await sleep
 const choiceWrong = page => page.evaluate(() => { const o = [...document.querySelectorAll('.opts .opt:not([disabled])')]; const b = o.find(x => !x._ok); b?.click(); return !!b; });
 const choiceRight = page => page.evaluate(() => { const o = [...document.querySelectorAll('.opts .opt:not([disabled])')]; const b = o.find(x => x._ok); b?.click(); return !!b; });
 const innerWidthOf = () => 390;
+const RIGHT = {   // a RIGHT answer on the same screen after the wrong one; each must produce ✓ (or ✅ in typing) + a "נכון/זוג" announcement
+  choice: async page => { await page.waitForSelector('.opts .opt:not([disabled])', { timeout: 4000 }); return choiceRight(page); },
+  match: async page => { await page.waitForSelector('.encol button:not([disabled]):not(.miss)', { timeout: 4000 }); await sleep(700); return page.evaluate(() => { const e = [...document.querySelectorAll('.encol button:not([disabled])')].find(x => !x.classList.contains('matched')); const hb = e && [...document.querySelectorAll('.hecol button:not([disabled])')].find(x => x.w.n === e.w.n); if (!hb) return false; e.click(); hb.click(); return true; }); },
+  memory: async page => { await sleep(1500); return page.evaluate(() => { const c = [...document.querySelectorAll('.mcard:not(.matched):not(.open)')]; for (const a of c) { const b = c.find(x => x !== a && x.c.w.n === a.c.w.n); if (b) { a.click(); b.click(); return true; } } return false; }); },
+  scramble: async page => { await sleep(1700); await page.waitForSelector('.bank button:not([disabled])', { timeout: 4000 });
+    const seq = await page.evaluate(async () => { const { D, scrambleWord, phraseTiles } = await import('./js/data.js'); const bank = [...document.querySelectorAll('.bank button')].map(b => b.textContent.trim()); const key = a => [...a].sort().join('|'); const txt = document.querySelector('.game').textContent;
+      const cands = [...D.byN.values()].map(w => { const sw = scrambleWord(w), pt = phraseTiles(w); return sw && key([...sw]) === key(bank) ? [w, [...sw]] : pt && key(pt) === key(bank) ? [w, pt] : null; }).filter(Boolean);
+      const hit = cands.find(([w]) => txt.includes(w.he)) || cands[0]; return hit ? hit[1] : null; });
+    if (!seq) return false;
+    for (const piece of seq) { await page.evaluate(p => { const b = [...document.querySelectorAll('.bank button:not([disabled])')].find(x => x.textContent.trim() === p); b?.click(); }, piece); await sleep(60); }
+    return true; },
+  typing: async page => { await sleep(300); return page.evaluate(async () => { const { D } = await import('./js/data.js'); const he = document.querySelector('.he.big')?.textContent.trim(); const w = [...D.byN.values()].find(x => x.he === he); if (!w) return false; const inp = document.querySelector('input.typein'); inp.value = w.en.split(/\s*(?:\/|\bor\b)\s*/)[0]; inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return true; }); },
+};
 const GAMES = {
   choice: async page => { await page.waitForSelector('.opts .opt'); await sleep(200); return choiceWrong(page); },
   match: async page => { await page.waitForSelector('.encol button'); return page.evaluate(() => { const e = document.querySelector('.encol button:not([disabled])'); const hb = [...document.querySelectorAll('.hecol button:not([disabled])')].find(x => x.w.n !== e.w.n); e.click(); hb.click(); return true; }); },
@@ -41,11 +55,15 @@ const CASES = [
         await GAMES[kind](page); await sleep(kind === 'scramble' ? 250 : 120);
         const s = await state(page);
         ok(s.no > 0 && /^(לא|התשובה)/.test(s.live), `g${g} ${game}: wrong → ✕ mark + announcement ${JSON.stringify(s)}`);
+        if (kind === 'choice') { await sleep(1600); await page.waitForSelector('.opts .opt:not([disabled])', { timeout: 4000 }); await sleep(100); }   // next question ready (fails loudly if not)
+        const okBefore = (await state(page)).okm; await page.evaluate(() => { const f = document.getElementById('feedback'); if (f) f.textContent = ''; });
+        const did = await RIGHT[kind](page); await sleep(kind === 'scramble' ? 250 : 150);
+        const r = await state(page);
+        ok(did && (kind === 'typing' ? /✅/.test(r.live) && !r.no : r.okm > okBefore && /^(נכון|זוג)/.test(r.live)), `g${g} ${game}: right → ${kind === 'typing' ? '✅ + answer' : '✓ mark + "נכון"'} ${JSON.stringify(r)}`);
         if (kind === 'choice') {
-          await sleep(1600); if (await page.$('.opts .opt:not([disabled])')) { await page.evaluate(() => { document.getElementById('feedback').textContent = ''; }); await choiceRight(page); await sleep(120);
-            const r = await state(page); ok(r.okm > 0 && /^נכון/.test(r.live), `g${g} ${game}: right → ✓ mark + "נכון" ${JSON.stringify(r)}`); 
+            
             const fl = await page.evaluate(() => [...document.querySelectorAll('.floaty')].map(f => { const r = f.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }));
-            ok(fl.every(([l, t, r, b]) => l >= 0 && t >= 0 && r <= innerWidthOf(page) && b <= 844), `g${g} ${game}: +XP floaty stays inside the viewport ${JSON.stringify(fl)}`); }
+            ok(fl.every(([l, t, r, b]) => l >= 0 && t >= 0 && r <= innerWidthOf(page) && b <= 844), `g${g} ${game}: +XP floaty stays inside the viewport ${JSON.stringify(fl)}`);
         }
       } catch (e) { errs.push(`FAIL g${g} ${game}: ${e.message.split('\n')[0]}`); }
     }

@@ -501,7 +501,7 @@ export async function blitz(sess, words, { target = 14 } = {}) {
   const ghost = S.rival?.bestBlitz || 35;
   const livesEl = h('span.lives', { role: 'img', 'aria-label': 'חיים: 3' }, '❤️❤️❤️');
   const scoreEl = h('span.score', '0');
-  const ghostEl = h('span.ghost', `👻 ${ghost}`);
+  const ghostEl = h('span.ghost', ['bagrut', 'adult'].includes(skinOf(S.profile)) ? `🏅 שיא: ${ghost}` : `👻 ${ghost}`);
   const timerFill = h('div');
   const wordEl = h('div.blitz-word');
   const wrap = h('div.blitz',

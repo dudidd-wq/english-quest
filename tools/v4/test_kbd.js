@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PLAN §10.6 keyboard path: Tab order shows a visible focus ring (≥2px outline or ring shadow, ≥3:1 against the page), Enter activates the
+// PLAN §10.6 keyboard path: Tab order shows a visible focus ring (≥2px :focus-visible outline, ≥3:1 against the page; decorative shadows do not count – a negative control proves a removed ring fails), Enter activates the
 // mission CTA and a game, the quit dialog traps Tab, Escape closes it and focus returns, keys 1–4 answer but not under a dialog. EQ_URL=... node tools/v4/test_kbd.js
 const { BASE, sleep, launch, onboard } = require('./common');
 const errs = [], log = []; const ok = (c, m) => { (c ? log : errs).push((c ? 'PASS ' : 'FAIL ') + m); };
@@ -20,8 +20,10 @@ const ring = page => page.evaluate(() => {
     page.on('pageerror', e => errs.push(`FAIL g${g} pageerror ${e.message}`));
     await onboard(page, g); await sleep(400);
     const bad = []; let n = 0;
-    for (let k = 0; k < 28; k++) { await page.keyboard.press('Tab'); await sleep(40); const r = await ring(page); if (!r) continue; n++; if (!(r.has && r.cr >= 3) && !r.shadow) bad.push(r); }
+    for (let k = 0; k < 28; k++) { await page.keyboard.press('Tab'); await sleep(40); const r = await ring(page); if (!r) continue; n++; if (!(r.has && r.cr >= 3)) bad.push(r); }
     ok(n >= 8 && bad.length === 0, `g${g} map: ${n} Tab stops, each with a visible ≥3:1 focus ring ${JSON.stringify(bad.slice(0, 3))}`);
+    { const off = await page.addStyleTag({ content: '*:focus-visible{outline:none!important}' }); await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Tab'); await sleep(60); const r = await ring(page);   // negative control: the predicate must reject a control whose ring was removed (even with a decorative shadow)
+      ok(r && !(r.has && r.cr >= 3), `g${g} negative control: a focus ring removed by CSS is detected ${JSON.stringify(r)}`); await page.evaluate(el => el.remove(), off); }
     await page.evaluate(() => window.scrollTo(0, 0)); await page.focus('button.cta'); await page.keyboard.press('Enter'); await page.waitForSelector('.stagev', { timeout: 5000 }).catch(() => {});
     ok(!!(await page.$('.stagev')), `g${g} Enter on the mission CTA opens the stage`);
     const hero = await page.$('.mission-hero button, .stagev .btn.primary'); if (hero) { await hero.focus(); await page.keyboard.press('Enter'); }
@@ -38,6 +40,26 @@ const ring = page => page.evaluate(() => {
     ok(await page.evaluate(n => document.querySelectorAll('.opt .mark').length <= n, before), `g${g} key 1 does nothing while the dialog is open`);
     await page.keyboard.press('Escape'); await sleep(200);
     ok(!(await page.$('[role=dialog]')) && await page.evaluate(() => document.activeElement?.classList.contains('quit')), `g${g} Escape closes the dialog and focus returns to quit`);
+    await ctx.close();
+  }
+  { // screen changes that keep the same hash + class (onboarding steps, restore, parent gate → parent area) must still move focus to the new heading
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const page = await ctx.newPage(); const { wipe } = require('./common');
+    const act = () => page.evaluate(() => { const e = document.activeElement; return e ? e.tagName.toLowerCase() + (e.classList.contains('name') ? '.name' : '') + ':' + (e.textContent || '').trim().slice(0, 30) : ''; });
+    await page.goto(BASE + '/manifest.webmanifest'); await wipe(page); await page.goto(BASE + '/#/', { waitUntil: 'networkidle' }); await sleep(300);
+    await page.focus('button.gradebtn.wide'); await page.keyboard.press('Enter'); await page.waitForSelector('button.track-card'); await sleep(150);
+    let a = await act(); ok(/^h[12]:/.test(a) && a.includes('אחרי'), `onboarding grade → level step focuses its heading (${a})`);
+    await page.locator('button.track-card').first().focus(); await page.keyboard.press('Enter'); await page.waitForSelector('input.name'); await sleep(150);
+    a = await act(); ok(a.startsWith('input.name'), `level → name step focuses the name field (${a})`);
+    await page.fill('input.name', 'מקלדת'); await page.click('button.avpick'); await page.waitForSelector('.mapv .hud');
+    await page.goto(BASE + '/#/parent'); await page.waitForSelector('.gatebox input.name'); await sleep(150);
+    a = await act(); ok(a.startsWith('input.name'), `parent gate focuses its answer field (${a})`);
+    const q = await page.$eval('.gatebox .big', e => e.textContent); const [x, y] = q.match(/\d+/g).map(Number);
+    await page.fill('.gatebox input.name', String(x * y)); await page.keyboard.press('Enter'); await page.waitForSelector('.parentv .kpis, .parentv .kpi, .parentv h2', { timeout: 5000 }).catch(() => {}); await sleep(200);
+    a = await act(); ok(/^h[12]:/.test(a) && !(await page.$('.gatebox')), `gate answer + Enter → parent area focuses its heading (${a})`);
+    await page.evaluate(async () => (await import('./js/store.js')).leaveProfile()); await page.goto(BASE + '/#/'); await page.reload({ waitUntil: 'networkidle' }); await sleep(300);   // no current player → 'who' screen
+    const add = page.locator('button', { hasText: 'שחקן/ית חדש/ה' });
+    if (await add.count()) { await add.first().focus(); await page.keyboard.press('Enter'); await sleep(250); a = await act(); ok(/^h[12]:/.test(a), `who → new player step focuses its heading (${a})`); }
+    else ok(false, 'who screen with "new player" button not shown after reload');
     await ctx.close();
   }
   await b.close();

@@ -58,7 +58,21 @@ async function contrastProbe(page) {
   await sleep(30);
   const items = await page.evaluate(() => {
     const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
-    const out = []; const seen = new Set();
+    const out = []; const seen = new Set(); const dpr = devicePixelRatio || 1;
+    const pe = document.createElement('style'); pe.textContent = '*{pointer-events:auto!important}'; document.head.append(pe);   // hit-testing must also see pointer-events:none text (floaty, bubbles)
+    const chrome = e => { for (let p = e; p && p.nodeType === 1; p = p.parentElement) if (['fixed', 'sticky'].includes(getComputedStyle(p).position)) return true; return false; };   // fixed/sticky chrome (nav, HUD, mapbar)
+    // sample points (CSS px) on a grid over the text's line boxes; a point is VALID only if the text's own element is what is painted there
+    // (explicit exclusions instead of a percentile): emoji glyphs (painted in colour even with transparent text), other elements on top
+    // (counted → 'text-overlap' finding), fixed nav/HUD on top (reported by the obscured probe), points outside the viewport.
+    const pointsFor = (el, rects, skip = [], inFixed = false) => { const pts = []; let over = 0, tot = 0;
+      for (const [x, y, w, h] of rects) { const st = Math.max(1 / dpr, Math.min(w, h) / 6);
+        for (let py = y + st / 2; py < y + h; py += st) for (let px = x + st / 2; px < x + w; px += st) {
+          if (px < 0 || py < 0 || px >= innerWidth || py >= innerHeight) continue; if (skip.some(r => px >= r.left && px < r.right && py >= r.top && py < r.bottom)) continue;
+          const hit = document.elementFromPoint(px, py); tot++;
+          if (hit && (hit === el || el.contains(hit) || hit.contains(el))) pts.push([px, py]); else if (hit && chrome(hit) && !inFixed) continue; else if (Math.abs(py - (y + h / 2)) < h * 0.3) over++;   // overlap counts only in the glyph band; the half-leading rows may touch the neighbouring line
+        } }
+      return { pts, over, tot }; };
+    const EMO = /\p{Extended_Pictographic}\uFE0F?/gu;
     const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (tw.nextNode()) { const t = tw.currentNode; const txt = t.textContent.trim(); if (!txt) continue; if (!/[\p{L}\p{N}]/u.test(txt)) continue; const el = t.parentElement; if (!el || seen.has(el)) continue; seen.add(el);
       if (el.closest('svg, .sr-only, #feedback, noscript, script, style, option')) continue;
@@ -70,7 +84,16 @@ async function contrastProbe(page) {
       if (!c || (fill && fill[3] === 0)) { out.push({ el: el.tagName + '.' + el.className, txt: txt.slice(0, 24), gradientText: true }); continue; }
       const fs = parseFloat(s.fontSize), bold = +s.fontWeight >= 700; const large = fs >= 24 || (bold && fs >= 18.66);
       const disabled = !!el.closest('button:disabled, [aria-disabled="true"] .__never');
-      out.push({ inFixed: !!el.closest('nav.bottom, .hud'), el: el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''), txt: txt.slice(0, 24), color: c, op, large, disabled, rects: rects.slice(0, 3).map(r => { const lh = parseFloat(s.lineHeight); return lh > 0 && lh < r.height ? [r.left, r.top + (r.height - lh) / 2, r.width, lh] : [r.left, r.top, r.width, r.height]; }) });   // range rects use the font's content area; crop to the line box so tight line-height text is not sampled on its own border
+      const emo = []; for (const m of t.textContent.matchAll(EMO)) { const er = document.createRange(); er.setStart(t, m.index); er.setEnd(t, m.index + m[0].length); emo.push(...er.getClientRects()); }
+      const crop = rects.map(r => { const lh = parseFloat(s.lineHeight); return lh > 0 && lh < r.height ? [r.left, r.top + (r.height - lh) / 2, r.width, lh] : [r.left, r.top, r.width, r.height]; });   // range rects use the font's content area; crop to the line box so tight line-height text is not sampled on its own border
+      const P = pointsFor(el, crop, emo, !!el.closest('nav.bottom, .hud'));
+      out.push({ pts: P.pts, over: P.over, tot: P.tot, inFixed: !!el.closest('nav.bottom, .hud'), el: el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''), txt: txt.slice(0, 24), color: c, op, large, disabled, rect: crop[0] });
+    }
+    for (const el of document.querySelectorAll('.floaty, .gradebtn.on')) for (const pe of ['::before', '::after']) {   // generated text (content: attr()/string)
+      const ps = getComputedStyle(el, pe); const c = ps.content; if (!c || c === 'none' || c === 'normal') continue; const txt = c.startsWith('attr(') ? '' : c.replace(/^["']|["']$/g, ''); const tx = txt || el.getAttribute('data-t') || '';
+      if (!/[\p{L}\p{N}]/u.test(tx)) continue; const r = el.getBoundingClientRect(); if (!r.width || r.bottom <= 0 || r.top >= innerHeight) continue; const col = parse(ps.color); if (!col) continue;
+      const fs = parseFloat(ps.fontSize), large = fs >= 24 || (+ps.fontWeight >= 700 && fs >= 18.66);
+      out.push({ el: el.tagName.toLowerCase() + '.' + el.className.split(' ')[0] + pe, txt: tx.slice(0, 24), color: col, op: 1, large, rect: [r.left, r.top, r.width, r.height], ...(() => { const P = pointsFor(el, [[r.left + 6, r.top + 3, r.width - 12, r.height - 6]]); return { pts: P.pts, over: 0, tot: P.tot }; })() });
     }
     for (const sv of document.querySelectorAll('svg.ic')) { // non-text contrast: icons (currentColor) against what is under them, ≥ 3:1
       if (sv.closest('.sr-only, [hidden]')) continue; const r = sv.getBoundingClientRect(); if (r.width < 6 || r.height < 6 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) continue;
@@ -78,9 +101,9 @@ async function contrastProbe(page) {
       const cs = getComputedStyle(sv); if (cs.visibility === 'hidden' || cs.display === 'none') continue; let op = 1; for (let e = sv; e && e.nodeType === 1; e = e.parentElement) op *= +getComputedStyle(e).opacity; if (op < 0.05) continue;
       const c = parse(cs.color); if (!c) continue;
       out.push({ el: 'svg.ic>' + (sv.querySelector('use')?.getAttribute('href') || ''), txt: (sv.parentElement.getAttribute('aria-label') || sv.parentElement.textContent || '').trim().slice(0, 24), color: c, op, large: true, icon: true, disabled: !!sv.closest('button:disabled'),
-        inFixed: !!sv.closest('nav.bottom, .hud'), rects: [[r.left + r.width * .2, r.top + r.height * .2, r.width * .6, r.height * .6]] });
+        inFixed: !!sv.closest('nav.bottom, .hud'), rect: [r.left, r.top, r.width, r.height], pts: pointsFor(sv, [[r.left + r.width * .2, r.top + r.height * .2, r.width * .6, r.height * .6]], [], !!sv.closest('nav.bottom, .hud')).pts, over: 0, tot: 1 });
     }
-    return out;
+    pe.remove(); return out;
   });
   const style = await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important} ::placeholder{color:transparent!important}' });
   await sleep(60);
@@ -94,19 +117,16 @@ async function contrastProbe(page) {
   for (const it of items) {
     if (it.gradientText) { res.push({ k: 'gradient-text', el: it.el, txt: it.txt }); continue; }
     if (it.disabled) continue;
-    const ratios = [];
-    for (const [x, y, w, h] of it.rects) {
-      const step = Math.max(1, Math.floor(Math.min(w, h) * dpr / 6));
-      for (let py = Math.floor(y * dpr); py < (y + h) * dpr; py += step) for (let px = Math.floor(x * dpr); px < (x + w) * dpr; px += step) {
-        if (px < 0 || py < 0 || px >= png.width || py >= png.height) continue; if (covers.some(([l, t, r, b]) => px / dpr >= l && px / dpr < r && py / dpr >= t && py / dpr < b) && !it.inFixed) continue; const i = (py * png.width + px) * 4;
-        const br = png.data[i], bg = png.data[i + 1], bb = png.data[i + 2];
-        const a = it.color[3] * it.op; const tr = it.color[0] * a + br * (1 - a), tg = it.color[1] * a + bg * (1 - a), tb = it.color[2] * a + bb * (1 - a);
-        const L1 = lum(tr, tg, tb), L2 = lum(br, bg, bb); ratios.push((Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05));
-      }
+    const need = it.large ? 3 : 4.5;
+    if (it.tot >= 8 && it.over / it.tot > 0.15) res.push({ k: 'text-overlap', v: Math.round(100 * it.over / it.tot) + '%', el: it.el, txt: it.txt, rect: it.rect.map(Math.round) });   // something else is painted over the text
+    let worst = Infinity;
+    for (const [x, y] of it.pts) {   // the WORST valid sample (no percentile): text is transparent in this shot, so every valid sample is the real backdrop
+      const px = Math.floor(x * dpr), py = Math.floor(y * dpr); if (px < 0 || py < 0 || px >= png.width || py >= png.height) continue; const i = (py * png.width + px) * 4;
+      const br = png.data[i], bg = png.data[i + 1], bb = png.data[i + 2];
+      const a = it.color[3] * it.op; const tr = it.color[0] * a + br * (1 - a), tg = it.color[1] * a + bg * (1 - a), tb = it.color[2] * a + bb * (1 - a);
+      const L1 = lum(tr, tg, tb), L2 = lum(br, bg, bb); worst = Math.min(worst, (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05));
     }
-    if (!ratios.length) continue; ratios.sort((a, b) => a - b);
-    const p10 = ratios[Math.floor(ratios.length * 0.02)]; const need = it.large ? 3 : 4.5;   // ~worst point: the 2nd percentile drops only anti-aliasing
-    if (p10 < need) res.push({ k: 'contrast', v: p10.toFixed(2), need, el: it.el, txt: it.txt, rect: it.rects[0].map(Math.round) });
+    if (worst < need) res.push({ k: 'contrast', v: worst.toFixed(2), need, el: it.el, txt: it.txt, rect: it.rect.map(Math.round) });
   }
   const ctrls = await page.evaluate(() => {
     const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
@@ -131,7 +151,14 @@ async function check(page, name, wait = 500) {
   if (SHOTS) await page.screenshot({ path: path.join(OUT, name + '.png') });
   const f = [];
   if (CHECK.includes('layout')) { f.push(...await page.evaluate(layoutProbe)); f.push(...await obscuredProbe(page)); }
-  if (CHECK.includes('contrast')) f.push(...await contrastProbe(page));
+  if (CHECK.includes('contrast')) {   // the whole document, not just the first viewport: probe page by page (≤ 12 viewports), report each finding once
+    const [sh, ih, y0] = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight, scrollY]); const ys = [y0];
+    for (let y = ih * 0.85; y < sh - ih * 0.15 && ys.length < 12; y += ih * 0.85) if (Math.abs(y - y0) > ih * 0.3) ys.push(Math.round(y));
+    const seen = new Set();
+    for (const y of ys) { if (y !== y0) { await page.evaluate(v => window.scrollTo(0, v), y); await sleep(80); }
+      for (const x of await contrastProbe(page)) { const k = x.k + '|' + x.el + '|' + x.txt; if (!seen.has(k)) { seen.add(k); f.push(y !== y0 ? { ...x, scrollY: y } : x); } } }
+    if (ys.length > 1) await page.evaluate(v => window.scrollTo(0, v), y0);
+  }
   for (const x of f) findings.push({ screen: name, ...x });
 }
 // ---------- navigation ----------
@@ -197,7 +224,7 @@ async function run(browser, vp, grade, first) {
   }
   await ctx.close();
 }
-(async () => {
+if (require.main === module) (async () => {
   const browser = await launch();
   for (const vp of ONLYVP) { let first = true; for (const g of GR) { try { await run(browser, vp, g, first); } catch (e) { errors.push(`${vp}-g${g} FAIL ${e.message.split('\n')[0]}`); } first = false; process.stdout.write(`.${vp}/${g}`); } }
   await browser.close();
@@ -206,3 +233,5 @@ async function run(browser, vp, grade, first) {
   console.log(`\nscreens ${screensChecked} findings ${JSON.stringify(sum)} errors ${errors.length}`); errors.slice(0, 20).forEach(e => console.log(e));
   process.exitCode = errors.length || findings.length ? 1 : 0;
 })();
+// self-test hook (tools/v4/audit_selftest.js): run the same layout+contrast checks on any page
+module.exports = { probe: async (page, name) => { const n = findings.length; await check(page, name, 50); return findings.slice(n); } };

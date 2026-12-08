@@ -71,7 +71,7 @@ on((type, d) => {
   if (type === 'ach') { sfx('coin'); banner(d[1], `הישג חדש: ${say(d[2])}`, say(d[3]) + ' · +15 🪙'); }
   if (type === 'freeze') banner('🧊', 'הקפאת הרצף הצילה את הרצף שלכם!');
   if (type === 'daily') { sfx('streak'); confetti(50); banner('☀️', 'אתגר היום הושלם!', '+40 מטבעות 🪙'); }
-  if (type === 'rival') { sfx('win'); banner(calmSkin() ? '🏅' : '👻', say('ניצחתם את הצל!'), d.field === 'bestBlitz' ? `בליץ: ${d.value}` : `קומבו: ${d.value}`); }
+  if (type === 'rival') { sfx('win'); banner(calmSkin() ? '🏅' : '👻', say('ניצחתם את הצל!'), d.field === 'bestBlitz' ? `בליץ: ${d.value}` : `${calmSkin() ? 'רצף' : 'קומבו'}: ${d.value}`); }
   if (type === 'streak' && d >= 3) { sfx('streak'); banner('🔥', `רצף של ${d} ימים!`, 'תמשיכו כך'); }
 });
 
@@ -177,11 +177,12 @@ function gradePicker(cur, pick, small = false) {
 }
 // ---------- onboarding: who's playing → grade → (bagrut level) → name + avatar ----------
 function onboarding(step = profiles().length ? 'who' : 0, draft = {}) {
+  lastScreen = '';   // every onboarding step is a new screen (same hash and class): focus its heading
   const next = s => onboarding(s, draft);
   applyTheme(step === 'level' || step === 1 ? draft : null);   // the age skin appears as soon as the grade is chosen
   if (step === 'who') return screen('onb', h('div.splash',
     h('div.logo-emoji.bob', { 'aria-hidden': 'true' }, '🚀'), h('h1', 'English Quest'), h('h2.h3', 'מי משחק עכשיו?'),
-    h('div.wholist', profiles().map(p => h('button.track-card', { onclick: async () => { sfx('tap'); switchProfile(p.id); applyTheme(); applyBig(); go('#/map'); route(); } },
+    h('div.wholist', profiles().map(p => h('button.track-card', { onclick: async () => { sfx('tap'); switchProfile(p.id); applyTheme(); if (location.hash === '#/map') route(); else go('#/map'); } },
       h('div.temoji', p.avatar), h('div', h('b', p.name), h('div.small.muted', gradeLabel(p)))))),
     h('button.btn.ghost.wide', { onclick: () => { sfx('tap'); next(0); } }, '➕ שחקן/ית חדש/ה'),
     h('button.btn.ghost.wide.small', { onclick: () => restoreView() }, '🛟 שחזור מגיבוי')));
@@ -264,7 +265,7 @@ function mapView() {
         style: chapters ? {} : { '--tx': off + '%', transform: `translateX(${off}%)` },   // name = visible text + sr-only details (WCAG 2.5.3)
         onclick: () => un ? (sfx('tap'), go('#/stage/' + i)) : (sfx('bad'), toast(tone('lockedStage', sk))) },
         h('span.num', (D.fast != null && i >= D.fast ? '⚡' : '') + (i + 1)), !un && h('span.lockb', ic('lock')), r.cleared && h('span.nstars', { 'aria-hidden': 'true' }, starsTxt(r.stars)),
-        i === cur && !chapters && h('span.me', { 'aria-hidden': 'true' }, S.profile.avatar), i === cur && h('span.bubble', r.plays ? 'ממשיכים!' : 'התחילו כאן!'), h('span.sr-only', ` – שלב ${i + 1}` + (r.cleared ? ` · ${r.stars} כוכבים` : '') + (un ? ' (נעול)' : '')));
+        i === cur && !chapters && h('span.me', { 'aria-hidden': 'true' }, S.profile.avatar), i === cur && h('span.bubble', r.plays ? 'ממשיכים!' : 'התחילו כאן!'), h('span.sr-only', ` – שלב ${i + 1}` + (r.cleared ? ` · ${r.stars} כוכבים` : '') + (un ? '' : ' (נעול)')));
       if (i === sepAt) grid.append(h('div.fastsep', '⚡ חזרה מהירה – מילים שכבר פגשתם ברשימות של משרד החינוך. פתוח תמיד, אפשר לדלג.'));
       grid.append(node);
     }
@@ -281,7 +282,7 @@ function mapView() {
   const bag = theme() === 'bagrut';
   const rival = !kidsTiny() && (chapters
     ? h('div.rival-chip', h('b', tone('rival', sk)), ...(untimed() ? [] : [' · בליץ ', h('bdi', S.rival.bestBlitz)]), ' · רצף ', h('bdi', S.rival.bestCombo))
-    : h('div.rival-chip', tone('rival', sk), S.rival.name, ...(untimed() ? [] : [' · בליץ ', h('bdi', S.rival.bestBlitz)]), ' · קומבו ', h('bdi', S.rival.bestCombo), sayUi(11101)));
+    : h('div.rival-chip', tone('rival', sk), S.rival.name, ...(untimed() ? [] : [' · בליץ ', h('bdi', S.rival.bestBlitz)]), calmSkin() ? ' · רצף ' : ' · קומבו ', h('bdi', S.rival.bestCombo), sayUi(11101)));
   const side = h('div.side',
     rival,
     !kidsTiny() && withSay(h('button.daily-card' + (daily.done ? '.done' : ''), { onclick: dailyGo },   // accessible name = visible text (WCAG 2.5.3)
@@ -657,7 +658,7 @@ async function offlineAll() {
 function parentGate() {
   const a = 3 + Math.floor(Math.random() * 7), b = 4 + Math.floor(Math.random() * 6);
   const inp = h('input.name', { inputmode: 'numeric', 'aria-label': 'תשובה' });
-  const ok = () => { if (+inp.value === a * b) { sessionStorage.eqParent = 1; parentView(); } else { toast('לא נכון 🙂'); inp.value = ''; } };
+  const ok = () => { if (+inp.value === a * b) { sessionStorage.eqParent = 1; lastScreen = ''; parentView(); } else { toast('לא נכון 🙂'); inp.value = ''; } };
   inp.addEventListener('keydown', e => e.key === 'Enter' && ok());
   screen('parentv', h('div.shead.plain', h('button.icon-btn', { 'aria-label': 'חזרה', onclick: () => go('#/me') }, ic('back')), h('h1.h2', 'אזור הורים ומורים')),
     h('div.gatebox', h('p', { id: 'gateq' }, 'כדי להיכנס, פתרו את התרגיל:'), h('div.big', { dir: 'ltr' }, `${a} × ${b} = ?`), inp, h('button.btn.primary', { onclick: ok }, 'כניסה')));
@@ -813,6 +814,7 @@ function restoreControls() {
       h('button.btn.small.primary.restore-code-btn', { onclick: async () => { try { previewRestore(await B.readCode(ta.value)); } catch (er) { toast('⚠️ ' + (er.message || 'הקוד לא תקין'), 3500); } } }, 'שחזור מהקוד'))];
 }
 function restoreView(partial = false) {
+  lastScreen = '';
   screen('onb', h('div.splash',
     h('div.logo-emoji', '🛟'), h('h2', 'שחזור התקדמות'),
     partial ? h('p.lead', 'נראה שחלק מהנתונים במכשיר נמחקו (למשל אחרי ניקוי הדפדפן). אם שמרתם גיבוי – אפשר לשחזר אותו כאן.')
