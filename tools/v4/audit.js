@@ -62,19 +62,21 @@ async function contrastProbe(page) {
       if (el.closest('svg, .sr-only, #feedback, noscript, script, style, option')) continue;
       const s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none') continue;
       let op = 1; for (let e = el; e; e = e.parentElement) op *= +getComputedStyle(e).opacity; if (op < 0.05) continue;
-      const rg = document.createRange(); rg.selectNodeContents(t); const rects = [...rg.getClientRects()].filter(r => r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth); if (!rects.length) continue;
+      const rg = document.createRange(); rg.selectNodeContents(t); const rects = [...rg.getClientRects()].filter(r => r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth)
+        .filter(r => { const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 1, r.top + r.height / 2)); return !hit || el.contains(hit) || hit.contains(el); }); // skip text covered by fixed nav/HUD (layout check reports real obscuring) if (!rects.length) continue;
       const c = parse(s.color); const fill = s.webkitTextFillColor && parse(s.webkitTextFillColor);
       if (!c || (fill && fill[3] === 0)) { out.push({ el: el.tagName + '.' + el.className, txt: txt.slice(0, 24), gradientText: true }); continue; }
       const fs = parseFloat(s.fontSize), bold = +s.fontWeight >= 700; const large = fs >= 24 || (bold && fs >= 18.66);
       const disabled = !!el.closest('button:disabled, [aria-disabled="true"] .__never');
-      out.push({ el: el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''), txt: txt.slice(0, 24), color: c, op, large, disabled, rects: rects.slice(0, 3).map(r => [r.left, r.top, r.width, r.height]) });
+      out.push({ inFixed: !!el.closest('nav.bottom, .hud'), el: el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''), txt: txt.slice(0, 24), color: c, op, large, disabled, rects: rects.slice(0, 3).map(r => [r.left, r.top, r.width, r.height]) });
     }
     return out;
   });
-  const style = await page.addStyleTag({ content: '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important} ::placeholder{color:transparent!important}' });
+  const style = await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important} ::placeholder{color:transparent!important}' });
   await sleep(60);
   const buf = await page.screenshot({ animations: 'disabled' });
   await page.evaluate(el => el.remove(), style);
+  const covers = await page.evaluate(() => [...document.querySelectorAll('nav.bottom, .hud')].filter(e => ['fixed', 'sticky'].includes(getComputedStyle(e).position)).map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }));
   const { PNG } = require(process.env.PNGJS || '/workspace/english-quest-visual/node_modules/pngjs');
   const png = PNG.sync.read(buf); const dpr = png.width / (await page.evaluate(() => innerWidth));
   const lum = (r, g, b) => { const f = c => (c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
@@ -86,7 +88,7 @@ async function contrastProbe(page) {
     for (const [x, y, w, h] of it.rects) {
       const step = Math.max(1, Math.floor(Math.min(w, h) * dpr / 6));
       for (let py = Math.floor(y * dpr); py < (y + h) * dpr; py += step) for (let px = Math.floor(x * dpr); px < (x + w) * dpr; px += step) {
-        if (px < 0 || py < 0 || px >= png.width || py >= png.height) continue; const i = (py * png.width + px) * 4;
+        if (px < 0 || py < 0 || px >= png.width || py >= png.height) continue; if (covers.some(([l, t, r, b]) => px / dpr >= l && px / dpr < r && py / dpr >= t && py / dpr < b) && !it.inFixed) continue; const i = (py * png.width + px) * 4;
         const br = png.data[i], bg = png.data[i + 1], bb = png.data[i + 2];
         const a = it.color[3] * it.op; const tr = it.color[0] * a + br * (1 - a), tg = it.color[1] * a + bg * (1 - a), tb = it.color[2] * a + bb * (1 - a);
         const L1 = lum(tr, tg, tb), L2 = lum(br, bg, bb); ratios.push((Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05));
