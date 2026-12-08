@@ -251,10 +251,10 @@ function mapView() {
       const off = chapters ? 0 : Math.sin(k * 1.1) * 32;
       const node = h('button.node' + (r.cleared ? '.done' : un ? '.open' : '.lock') + (i === cur ? '.cur' : ''), {
         ...(un ? {} : { tabindex: '-1' }),   // review #5: locked stages are not tab stops (still announced/clickable)
-        style: chapters ? {} : { '--tx': off + '%', transform: `translateX(${off}%)` }, 'aria-label': (i === cur ? `${i + 1} ${r.plays ? 'ממשיכים!' : 'התחילו כאן!'} – ` : '') + `שלב ${i + 1}` + (r.cleared ? ` · ${r.stars} כוכבים` : '') + (un ? '' : ' (נעול)'),
+        style: chapters ? {} : { '--tx': off + '%', transform: `translateX(${off}%)` },   // name = visible text + sr-only details (WCAG 2.5.3)
         onclick: () => un ? (sfx('tap'), go('#/stage/' + i)) : (sfx('bad'), toast(tone('lockedStage', sk))) },
         h('span.num', (D.fast != null && i >= D.fast ? '⚡' : '') + (i + 1)), !un && h('span.lockb', ic('lock')), r.cleared && h('span.nstars', { 'aria-hidden': 'true' }, starsTxt(r.stars)),
-        i === cur && !chapters && h('span.me', { 'aria-hidden': 'true' }, S.profile.avatar), i === cur && h('span.bubble', { 'aria-hidden': 'true' }, r.plays ? 'ממשיכים!' : 'התחילו כאן!'));
+        i === cur && !chapters && h('span.me', { 'aria-hidden': 'true' }, S.profile.avatar), i === cur && h('span.bubble', r.plays ? 'ממשיכים!' : 'התחילו כאן!'), h('span.sr-only', ` – שלב ${i + 1}` + (r.cleared ? ` · ${r.stars} כוכבים` : '') + (un ? ' (נעול)' : '')));
       if (i === sepAt) grid.append(h('div.fastsep', '⚡ חזרה מהירה – מילים שכבר פגשתם ברשימות של משרד החינוך. פתוח תמיד, אפשר לדלג.'));
       grid.append(node);
     }
@@ -274,9 +274,9 @@ function mapView() {
     : h('div.rival-chip', tone('rival', sk), S.rival.name, ...(untimed() ? [] : [' · בליץ ', h('bdi', S.rival.bestBlitz)]), ' · קומבו ', h('bdi', S.rival.bestCombo), sayUi(11101)));
   const side = h('div.side',
     rival,
-    !kidsTiny() && withSay(h('button.daily-card' + (daily.done ? '.done' : ''), { onclick: dailyGo, 'aria-label': `אתגר היום: ${say(daily.label || '')}${daily.done ? ' – הושלם' : ''}` },
+    !kidsTiny() && withSay(h('button.daily-card' + (daily.done ? '.done' : ''), { onclick: dailyGo },   // accessible name = visible text (WCAG 2.5.3)
       h('span.dico', { 'aria-hidden': 'true' }, daily.done ? ic('check') : '☀️'),
-      h('span.dtxt', h('b', 'אתגר היום'), h('span.muted.small', say(daily.label || '')),
+      h('span.dtxt', h('b', 'אתגר היום'), h('span.muted.small', say(daily.label || '')), daily.done && h('span.sr-only', ' – הושלם'),
         h('span.dbar', { 'aria-hidden': 'true' }, h('span', { style: { width: (daily.progress / daily.target * 100) + '%' } })))), sayUi(11100)),
     isAdultTrack(D.track) && adultProgress(),
     h('div.mapbar',

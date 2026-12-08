@@ -149,7 +149,7 @@ export class Session {
     if (this.ok % 2 === 1 && ![3, 6, 10, 15, 20].includes(this.combo)) { const P = ['כל הכבוד!', 'מעולה!', 'יופי!', 'אלופים!', 'וואו!', 'נהדר!']; this.burst((tiny() ? '' : P[(this.ok >> 1) % P.length] + ' ') + ['🎉', '🌈', '🏆', '🥳'][(this.ok >> 1) % 4]); }
     sfx('sparkle');
   }
-  burst(text) { const b = h('div.burst', text); this.body.append(b); setTimeout(() => b.remove(), 1000); }
+  burst(text) { const b = h('div.burst', { 'aria-hidden': 'true' }, text); this.body.append(b); setTimeout(() => b.remove(), 1000); }
   summary(extra = {}) {
     const total = this.ok + this.bad, acc = total ? this.ok / total : 1;
     return { game: this.game, ok: this.ok, bad: this.bad, acc, xp: this.xp, coins: this.coins, maxCombo: this.maxCombo, missed: [...this.missed], ms: Date.now() - this.t0, ...extra };
