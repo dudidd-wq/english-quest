@@ -78,8 +78,7 @@ async function contrastProbe(page) {
       if (el.closest('svg, .sr-only, #feedback, noscript, script, style, option')) continue;
       const s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none') continue;
       let op = 1; for (let e = el; e; e = e.parentElement) op *= +getComputedStyle(e).opacity; if (op < 0.05) continue;
-      const rg = document.createRange(); rg.selectNodeContents(t); const rects = [...rg.getClientRects()].filter(r => r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth)
-        .filter(r => { const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 1, r.top + r.height / 2)); return !hit || el.contains(hit) || hit.contains(el); }); if (!rects.length) continue; // skip text covered by fixed nav/HUD (layout check reports real obscuring)
+      const rg = document.createRange(); rg.selectNodeContents(t); const rects = [...rg.getClientRects()].filter(r => r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth); if (!rects.length) continue;
       const c = parse(s.color); const fill = s.webkitTextFillColor && parse(s.webkitTextFillColor);
       if (!c || (fill && fill[3] === 0)) { out.push({ el: el.tagName + '.' + el.className, txt: txt.slice(0, 24), gradientText: true }); continue; }
       const fs = parseFloat(s.fontSize), bold = +s.fontWeight >= 700; const large = fs >= 24 || (bold && fs >= 18.66);
@@ -151,9 +150,22 @@ async function check(page, name, wait = 500) {
   if (SHOTS) await page.screenshot({ path: path.join(OUT, name + '.png') });
   const f = [];
   if (CHECK.includes('layout')) { f.push(...await page.evaluate(layoutProbe)); f.push(...await obscuredProbe(page)); }
-  if (CHECK.includes('contrast')) {   // the whole document, not just the first viewport: probe page by page (≤ 12 viewports), report each finding once
-    const [sh, ih, y0] = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight, scrollY]); const ys = [y0];
-    for (let y = ih * 0.85; y < sh - ih * 0.15 && ys.length < 12; y += ih * 0.85) if (Math.abs(y - y0) > ih * 0.3) ys.push(Math.round(y));
+  if (CHECK.includes('contrast')) {   // the whole document, not just the first viewport: scan overlapping viewports (0.85×ih) to the actual end, report each finding once
+    const MAX_POS = 80;
+    const [sh, ih, y0] = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight, scrollY]);
+    const maxY = Math.max(0, sh - ih), step = Math.max(1, ih * 0.85), ys = [y0];
+    let truncated = false;
+    if (maxY > 1) {
+      const targets = [];
+      for (let y = 0; y < maxY; y += step) targets.push(Math.round(y));
+      if (targets[targets.length - 1] < maxY) targets.push(Math.round(maxY));
+      for (const y of targets) {
+        if (Math.abs(y - y0) <= 1) continue;
+        if (ys.length >= MAX_POS) { truncated = true; break; }
+        ys.push(y);
+      }
+    }
+    if (truncated) errors.push(`${name} incomplete coverage: document ${sh}px exceeded ${MAX_POS} viewports`);
     const seen = new Set();
     for (const y of ys) { if (y !== y0) { await page.evaluate(v => window.scrollTo(0, v), y); await sleep(80); }
       for (const x of await contrastProbe(page)) { const k = x.k + '|' + x.el + '|' + x.txt; if (!seen.has(k)) { seen.add(k); f.push(y !== y0 ? { ...x, scrollY: y } : x); } } }
