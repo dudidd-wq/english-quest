@@ -4,7 +4,7 @@
 // then offline reload of map + c1/c2 data + a clip from cache.  usage: node tools/test_upgrade.js [oldRef]
 const { chromium } = require('/usr/local/lib/pnpm/5/.pnpm/playwright-core@1.59.1/node_modules/playwright-core');
 const { execSync, spawn } = require('child_process'); const fs = require('fs');
-const OLD = process.argv[2] || '9a1f311', ROOT = '/workspace/english-quest', TMP = '/tmp/eq_up', PORT = 8799, BASE = `http://127.0.0.1:${PORT}`;
+const OLD = process.argv[2] || '397703ee', ROOT = process.env.ROOT || '/workspace/english-quest', TMP = '/tmp/eq_up', PORT = 8799, BASE = `http://127.0.0.1:${PORT}`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 execSync(`rm -rf ${TMP} && mkdir -p ${TMP} && git -C ${ROOT} worktree remove --force ${TMP}/old 2>/dev/null; git -C ${ROOT} worktree add -f ${TMP}/old ${OLD} -q && ln -s ${TMP}/old ${TMP}/cur`);
 // plain http.server answers 304 by mtime; the old worktree files are newer than the current ones,
@@ -31,7 +31,7 @@ const swap = () => execSync(`ln -sfn ${ROOT} ${TMP}/cur`);
     await page.goto(BASE + '/cur/#/', { waitUntil: 'networkidle' }).catch(() => {});
     await page.click('button.gradebtn[aria-label="כיתה ה׳"]'); await page.fill('input.name', 'נועה'); await page.click('button.avpick');
     await page.waitForSelector('.mapv .hud', { timeout: 20000 });
-    await page.evaluate(async () => { const s = await import('./js/store.js'); s.S.xp = 4321; s.T('b1c1').words[6005] = { b: 3, due: 99999, ok: 4, bad: 1, seen: 1 }; s.save(true); });
+    await page.evaluate(async () => { const s = await import('./js/store.js'); s.S.xp = 4321; s.T('b1c1').words[6005] = { b: 3, due: 99999, ok: 4, bad: 1, seen: 1 }; s.S.settings.big = true; s.S.settings.juice = false; s.S.settings.scheme = 'dark'; s.save(true); });
     await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 20000 });
     const NEWV0 = fs.readFileSync(ROOT + '/sw.js', 'utf8').match(/VERSION = '([^']+)'/)[1];
     R.swBefore = await page.evaluate(async () => (await caches.keys()).join(','));
@@ -46,7 +46,9 @@ const swap = () => execSync(`ln -sfn ${ROOT} ${TMP}/cur`);
     await page.reload({ waitUntil: 'networkidle' }); await sleep(2000); await page.reload({ waitUntil: 'networkidle' });
     await page.waitForSelector('.mapv .hud', { timeout: 20000 });
     R.swAfter = await page.evaluate(async () => (await caches.keys()).join(','));
-    R.kept = await page.evaluate(async () => { const s = await import('./js/store.js'); return { name: s.S.profile?.name, xp: s.S.xp, w6005: s.T('b1c1').words[6005]?.ok }; });
+    R.kept = await page.evaluate(async () => { const s = await import('./js/store.js'); return { name: s.S.profile?.name, xp: s.S.xp, w6005: s.T('b1c1').words[6005]?.ok, big: s.S.settings.big, juice: s.S.settings.juice, scheme: s.S.settings.scheme }; });
+    if (R.kept.big !== true || R.kept.juice !== false) fail('settings lost ' + JSON.stringify(R.kept));
+    if (R.kept.scheme !== 'dark' && R.kept.scheme !== 'auto') fail('scheme lost ' + JSON.stringify(R.kept));
     const NEWV = fs.readFileSync(ROOT + '/sw.js', 'utf8').match(/VERSION = '([^']+)'/)[1]; if (!R.swAfter.includes('eq-shell-' + NEWV)) fail('new SW cache missing: ' + R.swAfter);
     const AUD = fs.readFileSync(ROOT + '/sw.js', 'utf8').match(/AUDIO = '([^']+)'/)[1]; if (R.swAfter.split(',').some(k => k.startsWith('eq-audio-') && k !== AUD)) fail('stale audio cache kept: ' + R.swAfter);
     R.audioAfter = await page.evaluate(async () => (await (await caches.open('eq-audio-v2')).keys()).map(r => r.url.split('/').pop()).sort().join(','));
@@ -56,8 +58,9 @@ const swap = () => execSync(`ln -sfn ${ROOT} ${TMP}/cur`);
     if (R.kept.xp !== 4321 || R.kept.w6005 !== 4 || R.kept.name !== 'נועה') fail('progress lost ' + JSON.stringify(R.kept));
     await ctx.setOffline(true);
     await page.reload({ waitUntil: 'load' }); await page.waitForSelector('.mapv .hud', { timeout: 20000 }).catch(() => fail('offline map'));
-    R.offline = await page.evaluate(async () => { const f = async u => (await fetch(u)).ok; return { c1: await f('data/c1.json'), c2: await f('data/c2.json'), b1c1: await f('data/b1c1.json'), sw: (await caches.keys()).join(',') }; });
+    R.offline = await page.evaluate(async () => { const f = async u => { try { return (await fetch(u)).ok; } catch { return false; } }; return { c1: await f('data/c1.json'), c2: await f('data/c2.json'), b1c1: await f('data/b1c1.json'), heebo: await f('fonts/heebo.woff2'), sw: (await caches.keys()).join(',') }; });
     if (!R.offline.c1 || !R.offline.b1c1) fail('offline data ' + JSON.stringify(R.offline));
+    if (fs.existsSync(ROOT + '/fonts/heebo.woff2') && !R.offline.heebo) fail('offline heebo ' + JSON.stringify(R.offline));
   } catch (e) { fail('EXC ' + e.message.split('\n')[0]); }
   await b.close(); srv.kill(); execSync(`git -C ${ROOT} worktree remove --force ${TMP}/old`);
   console.log(JSON.stringify(R)); console.log(R.errors.length ? 'FAIL' : 'PASS'); process.exit(R.errors.length ? 1 : 0);

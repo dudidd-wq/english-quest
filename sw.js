@@ -1,5 +1,5 @@
 // Service worker: precache the app shell, cache word audio on demand (with Range support for Safari).
-const VERSION = 'eq-3.8.0';
+const VERSION = 'eq-4.0.0';
 const SHELL = 'eq-shell-' + VERSION;
 const AUDIO = 'eq-audio-v2';            // kept across versions; bumped when all clips are re-processed in place (v2 = review #4 lead padding)
 // clips re-recorded in place (same file name): evicted from the audio cache on activate so users get the new take
@@ -17,7 +17,7 @@ const REFRESH = [
   'audio/en/1132.mp3', 'audio/en/62009.mp3', 'audio/en/0578.mp3', 'audio/en/50402.mp3', 'audio/en/1417.mp3', 'audio/en/8853.mp3', 'audio/en/9148.mp3', 'audio/en/7306.mp3', 'audio/en/9192.mp3', 'audio/en/6050.mp3', 'audio/en/8070.mp3', 'audio/en/8438.mp3', 'audio/en/50333.mp3', 'audio/en/50130.mp3', 'audio/en/51162.mp3',
 ];
 const ASSETS = [
-  './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'fonts/rubik.woff2',
+  './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'fonts/rubik.woff2', 'fonts/heebo.woff2',
   'js/app.js', 'js/util.js', 'js/data.js', 'js/store.js', 'js/audio.js', 'js/games.js', 'js/backup.js',
   'data/pre1.json', 'data/b1c1.json', 'data/b1c2.json', 'data/g7.json', 'data/g9.json', 'data/b3c1.json', 'data/b3c2.json',
   'data/early.json', 'data/abc.json', 'data/acad.json', 'data/tech.json', 'data/c1.json', 'data/c2.json',

@@ -173,10 +173,10 @@ function onboarding(step = profiles().length ? 'who' : 0, draft = {}) {
     const inp = h('input.name', { id: 'nick', maxlength: 14, placeholder: tone('nick', skinOf(draft)), value: draft.name || '', 'aria-label': 'כינוי', oninput: e => { draft.name = e.target.value; } });
     const finish = async (av) => {
       const v = (inp.value || draft.name || '').replace(/[<>]/g, '').trim() || 'שחקן';
-      sfx('win'); confetti(40);
+      sfx('win');
       const level = validLevel(draft.grade, draft.level);
       createProfile({ name: v.slice(0, 14), avatar: av, grade: draft.grade, level, track: gradeTracks(draft.grade, level)[0], created: Date.now() });
-      applyTheme(); await loadTrack(S.profile.track); go('#/map');
+      applyTheme(); confetti(40); await loadTrack(S.profile.track); go('#/map');
     };
     screen('onb', h('h2', 'כינוי + דמות'), h('p.muted', `${gname(draft.grade)} · פחות מ־10 שניות ויוצאים למשחק`),
       h('label.flabel', { for: 'nick' }, 'כינוי'), inp, h('p.flabel', { id: 'avl' }, 'בחרו דמות כדי להתחיל'),
@@ -400,7 +400,7 @@ function askHeart() {
   return new Promise(res => {
     let close;
     const yes = h('button.btn.primary', { 'data-ok': '', onclick: () => close(true) }, 'כן! ❤️');
-    close = dialog('div.modal', 'div.mbox', [h('div.huge', { 'aria-hidden': 'true' }, '❤️'), h('h3', 'להשתמש בלב נוסף?'), h('p', `יש לכם ${S.powers.heart}. עם לב נוסף יהיו לכם 4 חיים בקרב.`),
+    close = dialog('div.modal', 'div.mbox', [h('div.huge', { 'aria-hidden': 'true' }, '❤️'), h('h3', 'להשתמש בלב נוסף?'), h('p', `יש לכם ${S.powers.heart}. עם לב נוסף יהיו לכם 4 חיים ${tone('heartIn', skin())}.`),
       h('div.row', yes, h('button.btn.ghost', { onclick: () => close(false) }, 'לא צריך'))], v => res(!!v));
     yes.focus();
   });
@@ -538,7 +538,7 @@ function shopView() {
   const buy = (price, fn) => { if (S.coins < price) { sfx('bad'); return toast(`חסרים ${price - S.coins} מטבעות`); } S.coins -= price; fn(); S.stats.buys++; sfx('coin'); save(true); checkAch(); shopView(); };
   const cos = S.cosmetics, calm = calmSkin();
   /** price button: aria-disabled (not disabled) when unaffordable, so the toast still explains why */
-  const priceBtn = (price, fn, what) => h('button.btn.small.buy' + (S.coins < price ? '.short' : '.primary'), { ...(S.coins < price ? { 'aria-disabled': 'true' } : {}), 'aria-label': `קנייה: ${what} – ${price} מטבעות`, onclick: () => buy(price, fn) }, 'קנייה · ', h('bdi', price), ' ', ic('coin'));
+  const priceBtn = (price, fn, what) => h('button.btn.small.buy' + (S.coins < price ? '.short' : '.primary'), { ...(S.coins < price ? { 'aria-disabled': 'true' } : {}), 'aria-label': `קנייה: ${say(what)} – ${price} מטבעות`, onclick: () => buy(price, fn) }, 'קנייה · ', h('bdi', price), ' ', ic('coin'));
   const useBtn = (cur, fn, on = 'פעיל', off = 'הפעילו') => h('button.btn.small' + (cur ? '.ghost.current' : '.primary'), { ...(cur ? { 'aria-pressed': 'true', 'aria-disabled': 'true' } : {}), onclick: () => { if (!cur) fn(); } }, cur ? [ic('check'), ' ', on] : off);
   const row = (icon, name, desc, btn, extra) => h('div.item.irow', h('div.iicon' + (extra || ''), { 'aria-hidden': 'true' }, icon), h('div.itxt', h('b', name), desc && h('small', desc)), btn);
   screen('shopv', hud(), h('h1.h2.ptitle', 'חנות'), h('p.muted.center.wallet', 'יש לך ', h('bdi', S.coins), ' ', ic('coin'), ' מטבעות'),

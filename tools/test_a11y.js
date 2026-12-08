@@ -6,7 +6,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const HE={1:'א׳',2:'ב׳',3:'ג׳',5:'ה׳',8:'ח׳'}; const TR={acad:'אקדמי',tech:'טכנולוגית',c1:'C1',c2:'C2'};
 const wipe=p=>p.evaluate(()=>new Promise(r=>{localStorage.clear();const q=indexedDB.deleteDatabase('englishQuest');q.onsuccess=q.onerror=q.onblocked=()=>r();}));
 const log=[]; const hosts=new Set(); const L=s=>{log.push(s);console.log(s);};
-async function axe(p,tag){ await p.addScriptTag({content:AXE}); const r=await p.evaluate(async()=>{const r=await axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa']});return r.violations.map(v=>v.impact+':'+v.id+'('+v.nodes.length+')'+(v.nodes[0]?.target||'')+(v.impact==='serious'||v.impact==='critical'?' :: '+(v.nodes[0]?.any[0]?.message||'').slice(0,160):''))}); L(tag+' AXE '+(r.join(' | ')||'none')); }
+async function axe(p,tag){ await p.addScriptTag({content:AXE}); const r=await p.evaluate(async()=>{const r=await axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']});return r.violations.map(v=>v.impact+':'+v.id+'('+v.nodes.length+')'+(v.nodes[0]?.target||'')+(v.impact==='serious'||v.impact==='critical'?' :: '+(v.nodes[0]?.any[0]?.message||'').slice(0,160):''))}); L(tag+' AXE '+(r.join(' | ')||'none')); }
 (async()=>{
  const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--autoplay-policy=no-user-gesture-required','--no-sandbox']});
  for (const prof of (process.env.G||'1,3,5,8,acad,tech,c1,c2').split(',')){
