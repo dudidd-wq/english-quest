@@ -125,9 +125,19 @@ function hud() {
   watchHud(el);
   return el;
 }
+let navRO = null;
+/** keeps --nav = the real bottom-bar height (big text / 200% zoom make it taller), so the last item on a screen can scroll clear of it */
+function watchNav(el) {
+  navRO?.disconnect();
+  if (!('ResizeObserver' in window)) return;
+  navRO = new ResizeObserver(() => { if (!el.isConnected) return; const r = el.getBoundingClientRect(); if (r.height && r.height < innerHeight / 2) document.documentElement.style.setProperty('--nav', Math.ceil(r.height) + 'px'); });   // the desktop rail is full-height: leave --nav alone
+  navRO.observe(el);
+}
 function nav(active) {
   const it = (hash, icon, txt) => h('a.navi' + (active === hash ? '.on' : ''), { href: hash, ...(active === hash ? { 'aria-current': 'page' } : {}) }, ic(icon), h('span.lbl', txt));
-  return h('nav.bottom', { 'aria-label': 'ניווט ראשי' }, it('#/map', 'map', 'מפה'), it('#/study', 'study', 'לימוד'), it('#/ach', 'ach', 'הישגים'), it('#/shop', 'shop', 'חנות'), it('#/me', 'me', 'פרופיל'));
+  const el = h('nav.bottom', { 'aria-label': 'ניווט ראשי' }, it('#/map', 'map', 'מפה'), it('#/study', 'study', 'לימוד'), it('#/ach', 'ach', 'הישגים'), it('#/shop', 'shop', 'חנות'), it('#/me', 'me', 'פרופיל'));
+  watchNav(el);
+  return el;
 }
 const TITLES_DOC = { mapv: 'מפה', stagev: 'שלב', studyv: 'לימוד', achv: 'הישגים', shopv: 'חנות', mev: 'פרופיל', parentv: 'אזור הורים', result: 'תוצאה', onb: 'ברוכים הבאים' };
 /** render a screen; move focus to its heading (screen readers hear the new screen) and update document.title */

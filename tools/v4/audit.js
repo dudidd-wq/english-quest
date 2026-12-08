@@ -65,12 +65,12 @@ async function contrastProbe(page) {
       const s = getComputedStyle(el); if (s.visibility === 'hidden' || s.display === 'none') continue;
       let op = 1; for (let e = el; e; e = e.parentElement) op *= +getComputedStyle(e).opacity; if (op < 0.05) continue;
       const rg = document.createRange(); rg.selectNodeContents(t); const rects = [...rg.getClientRects()].filter(r => r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth)
-        .filter(r => { const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 1, r.top + r.height / 2)); return !hit || el.contains(hit) || hit.contains(el); }); // skip text covered by fixed nav/HUD (layout check reports real obscuring) if (!rects.length) continue;
+        .filter(r => { const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 1, r.top + r.height / 2)); return !hit || el.contains(hit) || hit.contains(el); }); if (!rects.length) continue; // skip text covered by fixed nav/HUD (layout check reports real obscuring)
       const c = parse(s.color); const fill = s.webkitTextFillColor && parse(s.webkitTextFillColor);
       if (!c || (fill && fill[3] === 0)) { out.push({ el: el.tagName + '.' + el.className, txt: txt.slice(0, 24), gradientText: true }); continue; }
       const fs = parseFloat(s.fontSize), bold = +s.fontWeight >= 700; const large = fs >= 24 || (bold && fs >= 18.66);
       const disabled = !!el.closest('button:disabled, [aria-disabled="true"] .__never');
-      out.push({ inFixed: !!el.closest('nav.bottom, .hud'), el: el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''), txt: txt.slice(0, 24), color: c, op, large, disabled, rects: rects.slice(0, 3).map(r => [r.left, r.top, r.width, r.height]) });
+      out.push({ inFixed: !!el.closest('nav.bottom, .hud'), el: el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''), txt: txt.slice(0, 24), color: c, op, large, disabled, rects: rects.slice(0, 3).map(r => { const lh = parseFloat(s.lineHeight); return lh > 0 && lh < r.height ? [r.left, r.top + (r.height - lh) / 2, r.width, lh] : [r.left, r.top, r.width, r.height]; }) });   // range rects use the font's content area; crop to the line box so tight line-height text is not sampled on its own border
     }
     for (const sv of document.querySelectorAll('svg.ic')) { // non-text contrast: icons (currentColor) against what is under them, ≥ 3:1
       if (sv.closest('.sr-only, [hidden]')) continue; const r = sv.getBoundingClientRect(); if (r.width < 6 || r.height < 6 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) continue;
@@ -106,7 +106,7 @@ async function contrastProbe(page) {
     }
     if (!ratios.length) continue; ratios.sort((a, b) => a - b);
     const p10 = ratios[Math.floor(ratios.length * 0.02)]; const need = it.large ? 3 : 4.5;   // ~worst point: the 2nd percentile drops only anti-aliasing
-    if (p10 < need) res.push({ k: 'contrast', v: p10.toFixed(2), need, el: it.el, txt: it.txt });
+    if (p10 < need) res.push({ k: 'contrast', v: p10.toFixed(2), need, el: it.el, txt: it.txt, rect: it.rects[0].map(Math.round) });
   }
   const ctrls = await page.evaluate(() => {
     const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
