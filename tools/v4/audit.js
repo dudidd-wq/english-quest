@@ -212,8 +212,8 @@ async function run(browser, vp, grade, first) {
     await page.goto(BASE + `/#/play/0/${practice.find(g => ['listen', 'pics', 'fill', 'match'].includes(g)) || practice[0]}`); await page.waitForSelector('.game'); await sleep(500);
     await page.evaluate(() => { const o = [...document.querySelectorAll('.opts .opt:not([disabled])')]; const b = o.find(x => !x._ok); if (b) { b.click(); return; }
       const t = [...document.querySelectorAll('button.tile:not([disabled])')]; const e = t.find(x => x.side === 'en'); const w = e && t.find(x => x.side === 'he' && x.w.n !== e.w.n); if (e && w) { e.click(); w.click(); } });
-    await sleep(60); await check(page, `${P}-34-feedback-wrong`, 0);
-    if (!(await page.$('.mark.no'))) errors.push(`${P} feedback-wrong: no ✕ visible at capture`);
+    await sleep(60); const shown = !!(await page.$('.mark.no')); await check(page, `${P}-34-feedback-wrong`, 0);   // ✕ must be on screen when the capture starts (the whole-page scan may outlast its 650 ms)
+    if (!shown) errors.push(`${P} feedback-wrong: no ✕ visible at capture`);
   }
   if (want('result') && ['m390', 'd1280', 'm360'].includes(vp)) { await page.goto(BASE + '/#/play/0/intro'); await page.waitForSelector('.game'); if (!(await solve(page))) errors.push(`${P} result: solver did not finish`); await sleep(1600); if (!(await page.$('.rbox'))) errors.push(`${P} result screen missing`); await check(page, `${P}-40-result`); }
   for (const [r, n] of [['study', 50], ['ach', 60], ['shop', 70], ['me', 80]]) if (want(r)) { await page.goto(BASE + '/#/' + r); await sleep(400); await check(page, `${P}-${n}-${r}`); }
