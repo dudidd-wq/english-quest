@@ -54,6 +54,8 @@ async function obscuredProbe(page) {
 }
 // contrast: collect text elements + their colour, hide all text, screenshot, sample background in each text box
 async function contrastProbe(page) {
+  const still = await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });   // measure rects and pixels in the same, settled layout
+  await sleep(30);
   const items = await page.evaluate(() => {
     const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
     const out = []; const seen = new Set();
@@ -69,6 +71,14 @@ async function contrastProbe(page) {
       const fs = parseFloat(s.fontSize), bold = +s.fontWeight >= 700; const large = fs >= 24 || (bold && fs >= 18.66);
       const disabled = !!el.closest('button:disabled, [aria-disabled="true"] .__never');
       out.push({ inFixed: !!el.closest('nav.bottom, .hud'), el: el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''), txt: txt.slice(0, 24), color: c, op, large, disabled, rects: rects.slice(0, 3).map(r => [r.left, r.top, r.width, r.height]) });
+    }
+    for (const sv of document.querySelectorAll('svg.ic')) { // non-text contrast: icons (currentColor) against what is under them, ≥ 3:1
+      if (sv.closest('.sr-only, [hidden]')) continue; const r = sv.getBoundingClientRect(); if (r.width < 6 || r.height < 6 || r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) continue;
+      const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(innerHeight - 1, r.top + r.height / 2)); if (hit && !sv.contains(hit) && !hit.contains(sv) && hit !== sv.parentElement) continue;
+      const cs = getComputedStyle(sv); if (cs.visibility === 'hidden' || cs.display === 'none') continue; let op = 1; for (let e = sv; e && e.nodeType === 1; e = e.parentElement) op *= +getComputedStyle(e).opacity; if (op < 0.05) continue;
+      const c = parse(cs.color); if (!c) continue;
+      out.push({ el: 'svg.ic>' + (sv.querySelector('use')?.getAttribute('href') || ''), txt: (sv.parentElement.getAttribute('aria-label') || sv.parentElement.textContent || '').trim().slice(0, 24), color: c, op, large: true, icon: true, disabled: !!sv.closest('button:disabled'),
+        inFixed: !!sv.closest('nav.bottom, .hud'), rects: [[r.left + r.width * .2, r.top + r.height * .2, r.width * .6, r.height * .6]] });
     }
     return out;
   });
@@ -95,14 +105,29 @@ async function contrastProbe(page) {
       }
     }
     if (!ratios.length) continue; ratios.sort((a, b) => a - b);
-    const p10 = ratios[Math.floor(ratios.length * 0.02)];   // ~worst point (2nd percentile drops anti-aliasing only) const need = it.large ? 3 : 4.5;
+    const p10 = ratios[Math.floor(ratios.length * 0.02)]; const need = it.large ? 3 : 4.5;   // ~worst point: the 2nd percentile drops only anti-aliasing
     if (p10 < need) res.push({ k: 'contrast', v: p10.toFixed(2), need, el: it.el, txt: it.txt });
   }
+  const ctrls = await page.evaluate(() => {
+    const parse = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; };
+    return [...document.querySelectorAll('input:not([type=hidden]), textarea, select')].map(e => { const t = e; const r = t.getBoundingClientRect(); const s = getComputedStyle(t, e.matches('[role=switch]') ? '::before' : null);   // the switch is drawn by its ::before track
+      if (r.width < 8 || r.height < 8 || r.bottom <= 0 || r.top >= innerHeight || s.visibility === 'hidden' || s.display === 'none' || (e.type === 'checkbox' && !e.matches('[role=switch]') && getComputedStyle(e).opacity === '0')) return null;
+      const bw = parseFloat(s.borderTopWidth) || 0; const sw = e.matches('[role=switch]'), tr = sw ? [r.left + parseFloat(s.left || 0), r.top + parseFloat(s.top || 0), r.left + parseFloat(s.left || 0) + parseFloat(s.width), r.top + parseFloat(s.top || 0) + parseFloat(s.height)] : null; return { el: t.tagName.toLowerCase() + '.' + String(t.className).trim().split(/\s+/).join('.'), bd: bw >= 1 && s.borderTopStyle !== 'none' ? parse(s.borderTopColor) : null, bg: s.backgroundImage === 'none' ? parse(s.backgroundColor) : null, r: tr || [r.left, r.top, r.right, r.bottom] }; }).filter(Boolean);
+  });
+  for (const c of ctrls) {
+    const adj = []; for (const [x, y] of [[(c.r[0] + c.r[2]) / 2, c.r[1] - 4], [(c.r[0] + c.r[2]) / 2, c.r[3] + 4], [c.r[0] - 4, (c.r[1] + c.r[3]) / 2], [c.r[2] + 4, (c.r[1] + c.r[3]) / 2]]) {
+      const px = Math.round(x * dpr), py = Math.round(y * dpr); if (px < 0 || py < 0 || px >= png.width || py >= png.height) continue; if (covers.some(([l, t, r, b]) => x >= l && x < r && y >= t && y < b)) continue; const i = (py * png.width + px) * 4; adj.push([png.data[i], png.data[i + 1], png.data[i + 2]]); }
+    if (!adj.length) continue;
+    const vs = col => col && col[3] > 0.99 ? Math.min(...adj.map(a => { const L1 = lum(...col.slice(0, 3)), L2 = lum(...a); return (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05); })) : 0;
+    const best = Math.max(vs(c.bd), vs(c.bg));
+    if (best < 3) res.push({ k: 'non-text', v: best.toFixed(2), need: 3, el: c.el, txt: 'control boundary' });
+  }
+  await page.evaluate(el => el.remove(), still).catch(() => {});
   return res;
 }
-async function check(page, name) {
+async function check(page, name, wait = 500) {
   screensChecked++;
-  await sleep(500);
+  await sleep(wait);
   if (SHOTS) await page.screenshot({ path: path.join(OUT, name + '.png') });
   const f = [];
   if (CHECK.includes('layout')) { f.push(...await page.evaluate(layoutProbe)); f.push(...await obscuredProbe(page)); }
@@ -160,9 +185,10 @@ async function run(browser, vp, grade, first) {
     await page.goto(BASE + `/#/play/0/${practice.find(g => ['listen', 'pics', 'fill', 'match'].includes(g)) || practice[0]}`); await page.waitForSelector('.game'); await sleep(500);
     await page.evaluate(() => { const o = [...document.querySelectorAll('.opts .opt:not([disabled])')]; const b = o.find(x => !x._ok); if (b) { b.click(); return; }
       const t = [...document.querySelectorAll('button.tile:not([disabled])')]; const e = t.find(x => x.side === 'en'); const w = e && t.find(x => x.side === 'he' && x.w.n !== e.w.n); if (e && w) { e.click(); w.click(); } });
-    await sleep(200); await check(page, `${P}-34-feedback-wrong`);
+    await sleep(60); await check(page, `${P}-34-feedback-wrong`, 0);
+    if (!(await page.$('.mark.no'))) errors.push(`${P} feedback-wrong: no ✕ visible at capture`);
   }
-  if (want('result') && ['m390', 'd1280', 'm360'].includes(vp)) { await page.goto(BASE + '/#/play/0/intro'); await page.waitForSelector('.game'); await solve(page); await sleep(1600); await check(page, `${P}-40-result`); }
+  if (want('result') && ['m390', 'd1280', 'm360'].includes(vp)) { await page.goto(BASE + '/#/play/0/intro'); await page.waitForSelector('.game'); if (!(await solve(page))) errors.push(`${P} result: solver did not finish`); await sleep(1600); if (!(await page.$('.rbox'))) errors.push(`${P} result screen missing`); await check(page, `${P}-40-result`); }
   for (const [r, n] of [['study', 50], ['ach', 60], ['shop', 70], ['me', 80]]) if (want(r)) { await page.goto(BASE + '/#/' + r); await sleep(400); await check(page, `${P}-${n}-${r}`); }
   if (want('parent') && first) {
     await page.goto(BASE + '/#/parent'); await sleep(300);
@@ -178,4 +204,5 @@ async function run(browser, vp, grade, first) {
   const sum = {}; for (const f of findings) sum[f.k] = (sum[f.k] || 0) + 1;
   fs.writeFileSync(path.join(OUT, `audit${tag ? '-' + tag : ''}.json`), JSON.stringify({ screensChecked, summary: sum, errors, findings }, null, 1));
   console.log(`\nscreens ${screensChecked} findings ${JSON.stringify(sum)} errors ${errors.length}`); errors.slice(0, 20).forEach(e => console.log(e));
+  process.exitCode = errors.length || findings.length ? 1 : 0;
 })();
