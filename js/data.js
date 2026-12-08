@@ -101,14 +101,14 @@ export const WORLDS = [
 /** Adult skin for the post-12 tracks (review #1: no coconut islands / giant crabs for university students). */
 /** review #3 #2: each post-12 track has its own chapter themes (academic / tech / general advanced) */
 export const WORLDS_ACAD = [
-  { name: 'יסודות אקדמיים', icon: '📘', bg: ['#334155', '#1e293b'], boss: '📝', bossName: 'בוחן מסכם', story: 'מילים שחוזרות בכל מאמר ובכל קורס.' },
+  { name: 'יסודות אקדמיים', icon: '📘', bg: ['#334155', '#1e293b'], boss: '📝', bossName: 'סיכום הקורס', story: 'מילים שחוזרות בכל מאמר ובכל קורס.' },
   { name: 'ספריית המחקר', icon: '📚', bg: ['#3f3f46', '#27272a'], boss: '📜', bossName: 'מאמר מדעי', story: 'קוראים תקצירים בלי מילון.' },
   { name: 'מעבדה', icon: '🔬', bg: ['#155e75', '#164e63'], boss: '🧪', bossName: 'ניסוי מסכם', story: 'הגדרות מדויקות, תוצאות מדויקות.' },
   { name: 'חדר הסמינר', icon: '🏛️', bg: ['#4c1d95', '#2e1065'], boss: '🎓', bossName: 'עבודת סמינר', story: 'לנסח טיעון באנגלית אקדמית.' },
   { name: 'כנס בינלאומי', icon: '🌐', bg: ['#065f46', '#064e3b'], boss: '🎤', bossName: 'הרצאת מליאה', story: 'להבין דוברים מכל העולם.' },
   { name: 'מערכת העיתון', icon: '📰', bg: ['#7c2d12', '#431407'], boss: '🖋️', bossName: 'מאמר מערכת', story: 'אוצר מילים של עיתונות איכות.' },
   { name: 'ארכיון', icon: '🗂️', bg: ['#57534e', '#292524'], boss: '📖', bossName: 'כתב יד נדיר', story: 'מילים נדירות ומדויקות.' },
-  { name: 'אולם ההרצאות', icon: '🎙️', bg: ['#9d174d', '#500724'], boss: '📋', bossName: 'מבחן סוף סמסטר', story: 'להבין הרצאה שלמה באנגלית.' },
+  { name: 'אולם ההרצאות', icon: '🎙️', bg: ['#9d174d', '#500724'], boss: '📋', bossName: 'הרצאת סיום', story: 'להבין הרצאה שלמה באנגלית.' },
 ];
 export const WORLDS_TECH = [
   { name: 'שורת הפקודה', icon: '💻', bg: ['#14532d', '#052e16'], boss: '🐛', bossName: 'באג עקשן', story: 'המילים שמופיעות בכל README ובכל הודעת שגיאה.' },

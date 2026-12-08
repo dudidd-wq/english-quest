@@ -1,8 +1,366 @@
 {
  "results": [
   {
-   "tag": "mobile/g131",
+   "tag": "mobile/g1",
+   "theme": "theme-kids kids-tiny",
+   "track": "early",
+   "words": 36,
+   "practice": [
+    "pics",
+    "memory"
+   ],
+   "read": 0,
+   "talk": 0,
+   "toggle": true,
+   "track2": "abc",
+   "games": [
+    "intro:0",
+    "pics:3",
+    "memory:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards"
+   ]
+  },
+  {
+   "tag": "mobile/g2",
+   "theme": "theme-kids kids-tiny",
+   "track": "early",
+   "words": 36,
+   "practice": [
+    "pics",
+    "memory"
+   ],
+   "read": 0,
+   "talk": 0,
+   "toggle": true,
+   "track2": "abc",
+   "games": [
+    "intro:0",
+    "pics:3",
+    "memory:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards"
+   ]
+  },
+  {
+   "tag": "mobile/g3",
+   "theme": "theme-kids",
+   "track": "pre1",
+   "words": 198,
+   "practice": [
+    "pics",
+    "match",
+    "listen",
+    "memory"
+   ],
+   "read": 0,
+   "talk": 0,
+   "toggle": true,
+   "track2": "abc",
+   "games": [
+    "intro:0",
+    "pics:3",
+    "match:3",
+    "listen:3",
+    "memory:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards"
+   ]
+  },
+  {
+   "tag": "mobile/g4",
+   "theme": "theme-kids",
+   "track": "pre1",
+   "words": 198,
+   "practice": [
+    "match",
+    "listen",
+    "memory",
+    "scramble"
+   ],
+   "read": 0,
+   "talk": 0,
+   "toggle": true,
+   "track2": "b1c1",
+   "games": [
+    "intro:0",
+    "match:3",
+    "listen:3",
+    "memory:3",
+    "scramble:1",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type"
+   ]
+  },
+  {
+   "tag": "mobile/g5",
+   "theme": "theme-kids kids-older",
+   "track": "b1c1",
+   "words": 549,
+   "practice": [
+    "match",
+    "listen",
+    "memory",
+    "scramble",
+    "fill"
+   ],
+   "read": 0,
+   "talk": 0,
+   "toggle": true,
+   "track2": "b1c2",
+   "games": [
+    "intro:0",
+    "match:3",
+    "listen:3",
+    "memory:3",
+    "scramble:1",
+    "fill:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "forms"
+   ]
+  },
+  {
+   "tag": "mobile/g6",
+   "theme": "theme-kids kids-older",
+   "track": "b1c2",
+   "words": 602,
+   "practice": [
+    "match",
+    "listen",
+    "memory",
+    "scramble",
+    "fill"
+   ],
+   "read": 0,
+   "talk": 0,
+   "toggle": false,
+   "games": [
+    "intro:0",
+    "match:3",
+    "listen:3",
+    "memory:3",
+    "scramble:1",
+    "fill:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "forms"
+   ]
+  },
+  {
+   "tag": "mobile/g7",
+   "theme": "theme-arcade",
+   "track": "g7",
+   "words": 1014,
+   "practice": [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   "read": 0,
+   "talk": 80,
+   "toggle": false,
+   "games": [
+    "intro:0",
+    "match:3",
+    "listen:3",
+    "scramble:1",
+    "fill:3",
+    "memory:3",
+    "blitz:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "talk"
+   ]
+  },
+  {
+   "tag": "mobile/g8",
+   "theme": "theme-arcade",
+   "track": "g7",
+   "words": 1014,
+   "practice": [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   "read": 0,
+   "talk": 80,
+   "toggle": true,
+   "track2": "g9",
+   "games": [
+    "intro:0",
+    "match:3",
+    "listen:3",
+    "scramble:1",
+    "fill:3",
+    "memory:3",
+    "blitz:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "talk"
+   ]
+  },
+  {
+   "tag": "mobile/g9",
+   "theme": "theme-arcade",
+   "track": "g9",
+   "words": 1002,
+   "practice": [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   "read": 6,
+   "talk": 80,
+   "toggle": false,
+   "games": [
+    "intro:0",
+    "match:3",
+    "listen:3",
+    "scramble:1",
+    "fill:3",
+    "memory:3",
+    "blitz:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "talk",
+    "reading"
+   ]
+  },
+  {
+   "tag": "mobile/g10",
    "theme": "theme-bagrut",
+   "track": "b3c1",
+   "words": 886,
+   "practice": [
+    "fill",
+    "forms",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   "read": 8,
+   "talk": 0,
+   "toggle": false,
+   "games": [
+    "intro:0",
+    "fill:3",
+    "forms:3",
+    "match:3",
+    "listen:3",
+    "blitz:3",
+    "scramble:1",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "reading",
+    "forms"
+   ]
+  },
+  {
+   "tag": "mobile/g11",
+   "theme": "theme-bagrut",
+   "track": "b3c1",
+   "words": 886,
+   "practice": [
+    "fill",
+    "forms",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   "read": 8,
+   "talk": 0,
+   "toggle": true,
+   "track2": "b3c2",
+   "games": [
+    "intro:0",
+    "fill:3",
+    "forms:3",
+    "match:3",
+    "listen:3",
+    "blitz:3",
+    "scramble:1",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "reading",
+    "forms"
+   ]
+  },
+  {
+   "tag": "mobile/g12",
+   "theme": "theme-bagrut",
+   "track": "g7",
+   "words": 1014,
+   "practice": [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   "read": 0,
+   "talk": 80,
+   "toggle": true,
+   "track2": "g9",
+   "games": [
+    "intro:0",
+    "fill:3",
+    "match:3",
+    "listen:3",
+    "blitz:3",
+    "scramble:1",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "talk"
+   ]
+  },
+  {
+   "tag": "mobile/g131",
+   "theme": "theme-adult",
    "track": "acad",
    "words": 943,
    "practice": [
@@ -17,7 +375,7 @@
    "toggle": true,
    "track2": "tech",
    "games": [
-    "intro:3",
+    "intro:0",
     "fill:3",
     "match:3",
     "listen:3",
@@ -32,7 +390,7 @@
   },
   {
    "tag": "mobile/g132",
-   "theme": "theme-bagrut",
+   "theme": "theme-adult",
    "track": "tech",
    "words": 433,
    "practice": [
@@ -47,7 +405,7 @@
    "toggle": true,
    "track2": "acad",
    "games": [
-    "intro:3",
+    "intro:0",
     "fill:3",
     "match:3",
     "listen:3",
@@ -62,7 +420,7 @@
   },
   {
    "tag": "mobile/g134",
-   "theme": "theme-bagrut",
+   "theme": "theme-adult",
    "track": "c1",
    "words": 180,
    "practice": [
@@ -77,7 +435,7 @@
    "toggle": true,
    "track2": "acad",
    "games": [
-    "intro:3",
+    "intro:0",
     "fill:3",
     "match:3",
     "listen:3",
@@ -92,7 +450,7 @@
   },
   {
    "tag": "mobile/g133",
-   "theme": "theme-bagrut",
+   "theme": "theme-adult",
    "track": "c2",
    "words": 300,
    "practice": [
@@ -107,7 +465,7 @@
    "toggle": true,
    "track2": "acad",
    "games": [
-    "intro:3",
+    "intro:0",
     "fill:3",
     "match:3",
     "listen:3",
@@ -140,7 +498,7 @@
       }
      ],
      "cur": "p1",
-     "migrated": 1793094002662
+     "migrated": 1796693853164
     },
     "theme": "theme-arcade"
    },
@@ -158,8 +516,366 @@
    }
   },
   {
-   "tag": "desktop/g131",
+   "tag": "desktop/g1",
+   "theme": "theme-kids kids-tiny",
+   "track": "early",
+   "words": 36,
+   "practice": [
+    "pics",
+    "memory"
+   ],
+   "read": 0,
+   "talk": 0,
+   "toggle": true,
+   "track2": "abc",
+   "games": [
+    "intro:0",
+    "pics:3",
+    "memory:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards"
+   ]
+  },
+  {
+   "tag": "desktop/g2",
+   "theme": "theme-kids kids-tiny",
+   "track": "early",
+   "words": 36,
+   "practice": [
+    "pics",
+    "memory"
+   ],
+   "read": 0,
+   "talk": 0,
+   "toggle": true,
+   "track2": "abc",
+   "games": [
+    "intro:0",
+    "pics:3",
+    "memory:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards"
+   ]
+  },
+  {
+   "tag": "desktop/g3",
+   "theme": "theme-kids",
+   "track": "pre1",
+   "words": 198,
+   "practice": [
+    "pics",
+    "match",
+    "listen",
+    "memory"
+   ],
+   "read": 0,
+   "talk": 0,
+   "toggle": true,
+   "track2": "abc",
+   "games": [
+    "intro:0",
+    "pics:3",
+    "match:3",
+    "listen:3",
+    "memory:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards"
+   ]
+  },
+  {
+   "tag": "desktop/g4",
+   "theme": "theme-kids",
+   "track": "pre1",
+   "words": 198,
+   "practice": [
+    "match",
+    "listen",
+    "memory",
+    "scramble"
+   ],
+   "read": 0,
+   "talk": 0,
+   "toggle": true,
+   "track2": "b1c1",
+   "games": [
+    "intro:0",
+    "match:3",
+    "listen:3",
+    "memory:3",
+    "scramble:1",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type"
+   ]
+  },
+  {
+   "tag": "desktop/g5",
+   "theme": "theme-kids kids-older",
+   "track": "b1c1",
+   "words": 549,
+   "practice": [
+    "match",
+    "listen",
+    "memory",
+    "scramble",
+    "fill"
+   ],
+   "read": 0,
+   "talk": 0,
+   "toggle": true,
+   "track2": "b1c2",
+   "games": [
+    "intro:0",
+    "match:3",
+    "listen:3",
+    "memory:3",
+    "scramble:1",
+    "fill:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "forms"
+   ]
+  },
+  {
+   "tag": "desktop/g6",
+   "theme": "theme-kids kids-older",
+   "track": "b1c2",
+   "words": 602,
+   "practice": [
+    "match",
+    "listen",
+    "memory",
+    "scramble",
+    "fill"
+   ],
+   "read": 0,
+   "talk": 0,
+   "toggle": false,
+   "games": [
+    "intro:0",
+    "match:3",
+    "listen:3",
+    "memory:3",
+    "scramble:1",
+    "fill:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "forms"
+   ]
+  },
+  {
+   "tag": "desktop/g7",
+   "theme": "theme-arcade",
+   "track": "g7",
+   "words": 1014,
+   "practice": [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   "read": 0,
+   "talk": 80,
+   "toggle": false,
+   "games": [
+    "intro:0",
+    "match:3",
+    "listen:3",
+    "scramble:1",
+    "fill:3",
+    "memory:3",
+    "blitz:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "talk"
+   ]
+  },
+  {
+   "tag": "desktop/g8",
+   "theme": "theme-arcade",
+   "track": "g7",
+   "words": 1014,
+   "practice": [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   "read": 0,
+   "talk": 80,
+   "toggle": true,
+   "track2": "g9",
+   "games": [
+    "intro:0",
+    "match:3",
+    "listen:3",
+    "scramble:1",
+    "fill:3",
+    "memory:3",
+    "blitz:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "talk"
+   ]
+  },
+  {
+   "tag": "desktop/g9",
+   "theme": "theme-arcade",
+   "track": "g9",
+   "words": 1002,
+   "practice": [
+    "match",
+    "listen",
+    "scramble",
+    "fill",
+    "memory",
+    "blitz"
+   ],
+   "read": 6,
+   "talk": 80,
+   "toggle": false,
+   "games": [
+    "intro:0",
+    "match:3",
+    "listen:3",
+    "scramble:1",
+    "fill:3",
+    "memory:3",
+    "blitz:3",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "talk",
+    "reading"
+   ]
+  },
+  {
+   "tag": "desktop/g10",
    "theme": "theme-bagrut",
+   "track": "b3c1",
+   "words": 886,
+   "practice": [
+    "fill",
+    "forms",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   "read": 8,
+   "talk": 0,
+   "toggle": false,
+   "games": [
+    "intro:0",
+    "fill:3",
+    "forms:3",
+    "match:3",
+    "listen:3",
+    "blitz:3",
+    "scramble:1",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "reading",
+    "forms"
+   ]
+  },
+  {
+   "tag": "desktop/g11",
+   "theme": "theme-bagrut",
+   "track": "b3c1",
+   "words": 886,
+   "practice": [
+    "fill",
+    "forms",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   "read": 8,
+   "talk": 0,
+   "toggle": true,
+   "track2": "b3c2",
+   "games": [
+    "intro:0",
+    "fill:3",
+    "forms:3",
+    "match:3",
+    "listen:3",
+    "blitz:3",
+    "scramble:1",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "reading",
+    "forms"
+   ]
+  },
+  {
+   "tag": "desktop/g12",
+   "theme": "theme-bagrut",
+   "track": "g7",
+   "words": 1014,
+   "practice": [
+    "fill",
+    "match",
+    "listen",
+    "blitz",
+    "scramble"
+   ],
+   "read": 0,
+   "talk": 80,
+   "toggle": true,
+   "track2": "g9",
+   "games": [
+    "intro:0",
+    "fill:3",
+    "match:3",
+    "listen:3",
+    "blitz:3",
+    "scramble:1",
+    "boss:3"
+   ],
+   "study": [
+    "cards",
+    "type",
+    "talk"
+   ]
+  },
+  {
+   "tag": "desktop/g131",
+   "theme": "theme-adult",
    "track": "acad",
    "words": 943,
    "practice": [
@@ -174,7 +890,7 @@
    "toggle": true,
    "track2": "tech",
    "games": [
-    "intro:3",
+    "intro:0",
     "fill:3",
     "match:3",
     "listen:3",
@@ -189,7 +905,7 @@
   },
   {
    "tag": "desktop/g132",
-   "theme": "theme-bagrut",
+   "theme": "theme-adult",
    "track": "tech",
    "words": 433,
    "practice": [
@@ -204,7 +920,7 @@
    "toggle": true,
    "track2": "acad",
    "games": [
-    "intro:3",
+    "intro:0",
     "fill:3",
     "match:3",
     "listen:3",
@@ -219,7 +935,7 @@
   },
   {
    "tag": "desktop/g134",
-   "theme": "theme-bagrut",
+   "theme": "theme-adult",
    "track": "c1",
    "words": 180,
    "practice": [
@@ -234,7 +950,7 @@
    "toggle": true,
    "track2": "acad",
    "games": [
-    "intro:3",
+    "intro:0",
     "fill:3",
     "match:3",
     "listen:3",
@@ -249,7 +965,7 @@
   },
   {
    "tag": "desktop/g133",
-   "theme": "theme-bagrut",
+   "theme": "theme-adult",
    "track": "c2",
    "words": 300,
    "practice": [
@@ -264,7 +980,7 @@
    "toggle": true,
    "track2": "acad",
    "games": [
-    "intro:3",
+    "intro:0",
     "fill:3",
     "match:3",
     "listen:3",
@@ -297,7 +1013,7 @@
       }
      ],
      "cur": "p1",
-     "migrated": 1793094319438
+     "migrated": 1796695007162
     },
     "theme": "theme-arcade"
    },

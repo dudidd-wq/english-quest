@@ -40,7 +40,7 @@ export function ic(name, label) {
   if (label) { s.setAttribute('role', 'img'); s.setAttribute('aria-label', label); } else s.setAttribute('aria-hidden', 'true');
   u.setAttribute('href', '#i-' + name); s.append(u); return s;
 }
-const NUMRE = /([+\u2212-]?\d[\d,.]*\s*(?:\/|מתוך)\s*\d[\d,.]*%?|[+\u2212]\d[\d,.]*(?:\s*XP)?|\d[\d,.]*\s*XP|\d[\d,.]*\s*[–-]\s*\d[\d,.]*|\d[\d,.]*%)/g;
+const NUMRE = /([+\u2212-]?\d[\d,.]*\s*(?:\/|מתוך)\s*\d[\d,.]*(?:%|\s*XP)?|[+\u2212]\d[\d,.]*(?:\s*XP)?|\d[\d,.]*\s*XP|\d[\d,.]*\s*[–-]\s*\d[\d,.]*|\d[\d,.]*%)/g;
 /** isolate fractions, "+N", "N XP", ranges and percents as LTR runs: "3 / 12" never renders as "12 / 3" in RTL */
 export function num(text) {
   const out = []; let last = 0; text = String(text);

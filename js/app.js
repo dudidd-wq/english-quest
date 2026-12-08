@@ -15,11 +15,13 @@ const POWERS = [['hint', '💡', 'רמז', 'חושף אות במשחק האיו�
 let session = null;
 
 // ---------- celebrations ----------
+/** a card button plus its spoken-instruction button (grades 3–6) side by side; the card alone when there is no voice-over */
+const withSay = (btn, sb) => sb ? h('div.sayrow', btn, sb) : btn;
 function applyBig() { document.documentElement.classList.toggle('big', !!S.settings.big); }
 /** "animations & effects" off → html.calm; reduced() then returns true everywhere (confetti, sparks, shake, bob, floaty) */
 function applyCalm() { document.documentElement.classList.toggle('calm', S.settings.juice === false); }
 const SKINS = ['theme-kids', 'theme-arcade', 'theme-bagrut', 'theme-adult', 'kids-tiny', 'kids-older', 'theme-parent', 'neutral'];
-const META = { kids: '#e8f4ff', arcade: '#07071a', bagrut: '#0d1b2a', 'adult-light': '#f6f7f9', 'adult-dark': '#111418', parent: '#f4f6f8', neutral: '#0f1b33' };
+const META = { kids: '#eaf4ff', arcade: '#07071a', bagrut: '#0d1b2a', 'adult-light': '#f6f7f9', 'adult-dark': '#111827', parent: '#f4f6f9', neutral: '#07071a' };   // = --bg of each token block
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 /** visual skin only (skinOf); gameplay keeps using themeOf/theme(). draft = onboarding profile before it exists. */
 const skin = () => skinOf(S.profile);
@@ -27,6 +29,7 @@ const say = str => calmCopy(str, skin());
 function applyTheme(draft) {
   const p = draft || S.profile, el = document.documentElement, c = el.classList;
   c.remove(...SKINS); el.removeAttribute('data-scheme');
+  if (S.settings) { applyBig(); applyCalm(); }   // every profile path (launcher, restore, new profile) re-applies big + calm
   if (!p || !p.grade) { c.add('neutral'); setMeta(META.neutral); return; }
   const k = skinOf(p), g = +p.grade; c.add('theme-' + k);
   if (k === 'kids' && g <= 2) c.add('kids-tiny'); if (k === 'kids' && g >= 5) c.add('kids-older');
@@ -45,7 +48,7 @@ onRobo((w, lang) => {
 });
 /** one short celebration (≤1.5s) under the content; never for bagrut/adult, never with reduced motion / calm */
 function confetti(n = 70) {
-  if (reduced() || !S.profile || ['bagrut', 'adult'].includes(skin())) return;
+  if (notes || reduced() || !S.profile || ['bagrut', 'adult'].includes(skin())) return;   // no confetti while a result is being scored (it is in-flow there)
   const box = h('div.confetti', { 'aria-hidden': 'true' });
   for (let i = 0; i < n; i++) box.append(h('i.c' + (i % 6), { style: { left: Math.random() * 100 + '%', animationDelay: Math.random() * .3 + 's', animationDuration: .9 + Math.random() * .3 + 's', transform: `rotate(${Math.random() * 360}deg)` } }));
   document.body.append(box); setTimeout(() => box.remove(), 1600);
@@ -134,7 +137,9 @@ function screen(cls, ...kids) {
   focusHeading(sc);
 }
 function focusHeading(root) {
-  const hd = root.querySelector('h1, h2'); if (!hd || root.querySelector('input.name:not(.search)')) return;
+  const inp = root.querySelector('input.name:not(.search)');   // name step / parent gate: the field itself takes focus
+  if (inp) { if (document.activeElement !== inp) try { inp.focus({ preventScroll: true }); } catch {} return; }
+  const hd = root.querySelector('h1, h2'); if (!hd) return;
   hd.tabIndex = -1; try { hd.focus({ preventScroll: true }); } catch {}
 }
 export function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
@@ -257,10 +262,10 @@ function mapView() {
     : h('div.rival-chip', tone('rival', sk), S.rival.name, ...(untimed() ? [] : [' · בליץ ', h('bdi', S.rival.bestBlitz)]), ' · קומבו ', h('bdi', S.rival.bestCombo), sayUi(11101)));
   const side = h('div.side',
     rival,
-    !kidsTiny() && h('button.daily-card' + (daily.done ? '.done' : ''), { onclick: dailyGo, 'aria-label': `אתגר היום: ${say(daily.label || '')}${daily.done ? ' – הושלם' : ''}` },
+    !kidsTiny() && withSay(h('button.daily-card' + (daily.done ? '.done' : ''), { onclick: dailyGo, 'aria-label': `אתגר היום: ${say(daily.label || '')}${daily.done ? ' – הושלם' : ''}` },
       h('span.dico', { 'aria-hidden': 'true' }, daily.done ? ic('check') : '☀️'),
       h('span.dtxt', h('b', 'אתגר היום'), h('span.muted.small', say(daily.label || '')),
-        h('span.dbar', { 'aria-hidden': 'true' }, h('span', { style: { width: (daily.progress / daily.target * 100) + '%' } })))),
+        h('span.dbar', { 'aria-hidden': 'true' }, h('span', { style: { width: (daily.progress / daily.target * 100) + '%' } })))), sayUi(11100)),
     isAdultTrack(D.track) && adultProgress(),
     h('div.mapbar',
       h('button.btn.primary.cta', { onclick: () => { sfx('whoosh'); go('#/stage/' + cur); } }, ic('play'), ` משימה · שלב ${cur + 1}`), sayUi(11099),
@@ -406,6 +411,7 @@ function askHeart() {
   });
 }
 function finishGame(i, g, res) {
+  notes = []; let got = [];   // level-up / goal / achievement / daily / rival messages raised while scoring go into the result screen (in-flow)
   const d = today(); d.games++; d.ms += res.ms; T().ms += res.ms; S.stats.games++;
   touchStreak();
   let cleared = false, worldDone = false, coinsBonus = 0;
@@ -436,10 +442,9 @@ function finishGame(i, g, res) {
     if (res.blitzScore > S.rival.bestBlitz) beatRival('bestBlitz', res.blitzScore);
   }
   if (res.maxCombo >= 10) bumpDaily('perfect', res.maxCombo);
-  notes = [];   // level-up / goal / achievement / daily messages raised while scoring go into the result screen
-  try { gainCoins(coinsBonus); save(true); checkAch({ speedy: res.speedy, memory: res.memory, ears: res.ears }); } finally { var got = notes; notes = null; }
+  try { gainCoins(coinsBonus); save(true); checkAch({ speedy: res.speedy, memory: res.memory, ears: res.ears }); } finally { got = notes || []; notes = null; }
   const won = g !== 'boss' || res.won;
-  if (won) { sfx('win'); if (res.stars === 3 || cleared || res.beatGhost) confetti(cleared ? 110 : 60); } else sfx('lose');
+  if (won) { sfx('win'); if (g !== 'intro' && res.stars === 3 || cleared || res.beatGhost) confetti(cleared ? 110 : 60); } else sfx('lose');
   const sk = skin(), M = g === 'review' || free ? null : chapterMeta(worldOf(i), sk), tv = M ? { n: M.n, name: M.bossName } : {};
   const all = res.ok + res.bad, sv = { ok: res.ok, all };
   const isIntro = g === 'intro';
@@ -455,7 +460,7 @@ function finishGame(i, g, res) {
     return ['#/play/' + i + '/' + (g === 'blitz' ? 'blitz' : pickMission(i)), 'עוד סיבוב'];
   })();
   const missed = (res.missed || []).map(W).filter(Boolean);
-  const icon = kidsTiny() ? (!won ? '🤗' : res.stars === 3 ? '🤩' : res.stars === 2 ? '😄' : '🙂') : g === 'boss' ? (res.won ? (calmSkin() ? '✅' : '🏆') : M.boss) : g === 'review' ? '🦉' : GAMES[g].icon;
+  const icon = isIntro ? '📖' : kidsTiny() ? (!won ? '🤗' : res.stars === 3 ? '🤩' : res.stars === 2 ? '😄' : '🙂') : g === 'boss' ? (res.won ? (calmSkin() ? '✅' : '🏆') : M.boss) : g === 'review' ? '🦉' : GAMES[g].icon;
   const stat = (v, lbl) => h('div', h('b', num(v)), h('small', lbl));
   screen('result', h('div.rbox' + (won ? '.won' : '.lost'),
     got.length > 0 && h('div.rnotes', { role: 'status' }, got.map(([ic0, t, sub]) => h('div.rnote', h('span.bicon', { 'aria-hidden': 'true' }, ic0), h('div', h('b', num(t)), sub && h('div.small', num(sub)))))),
@@ -680,6 +685,7 @@ function parentView() {
 // ---------- router ----------
 let lastPlay = null;
 async function route(replay) {
+  notes = null;
   document.querySelectorAll('.sheet,.modal').forEach(el => el._close ? el._close(false) : el.remove());
   document.querySelectorAll('.confetti,.banner').forEach(el => el.remove());
   banners.length = 0; app.inert = false;
@@ -720,21 +726,23 @@ function backupReminder() {
 let dlgN = 0;
 /** accessible bottom sheet: role=dialog + aria-modal + labelled by its first heading, Escape closes, Tab is trapped,
  *  focus returns to the opener. Returns close(). (cls '.modal' for the centred variant) */
+const dlgStack = [];
 function sheet(...kids) { return dialog('div.sheet', 'div.sheetbox', kids); }
 function dialog(wrapTag, boxTag, kids, onClose) {
   const opener = document.activeElement, id = 'dlg' + (++dlgN);
   const box = h(boxTag, ...kids), hd = box.querySelector('h2, h3'); if (hd) hd.id = id;
   const wrap = h(wrapTag, { role: 'dialog', 'aria-modal': 'true', ...(hd ? { 'aria-labelledby': id } : { 'aria-label': 'חלון' }), onclick: e => e.target === wrap && close(false) }, box);
   let closed = false;
-  const close = (v) => { if (closed) return; closed = true; wrap.remove(); document.removeEventListener('keydown', key, true); app.inert = false; try { opener?.focus?.({ preventScroll: true }); } catch {} onClose?.(v); };
+  const close = (v) => { if (closed) return; closed = true; wrap.remove(); document.removeEventListener('keydown', key, true); dlgStack.splice(dlgStack.indexOf(wrap), 1); app.inert = dlgStack.length > 0; try { opener?.focus?.({ preventScroll: true }); } catch {} onClose?.(v); };
   const key = e => {
+    if (dlgStack[dlgStack.length - 1] !== wrap) return;   // only the top-most dialog handles keys
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false); return; }
     if (e.key !== 'Tab') return;
     const f = [...wrap.querySelectorAll('button:not([disabled]), [href], input:not([type=hidden]), textarea, select, summary, [tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent !== null || x === document.activeElement);
     if (!f.length) return; const a = f[0], z = f[f.length - 1];
     if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
   };
-  document.addEventListener('keydown', key, true); wrap._close = close;
+  document.addEventListener('keydown', key, true); wrap._close = close; dlgStack.push(wrap);
   document.body.append(wrap); app.inert = true;
   (wrap.querySelector('[autofocus]') || wrap.querySelector('input, textarea') || wrap.querySelector('button'))?.focus();
   return close;

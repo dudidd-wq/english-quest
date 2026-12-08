@@ -105,7 +105,7 @@ export class Session {
     if (untimed()) this.cheer(el);   // review #2: extra reward feedback for grades 1–3
     if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
     if ([3, 6, 10, 15, 20].includes(this.combo) || (this.combo >= 25 && this.combo % 5 === 0)) {
-      this.burst(tiny() ? '🔥🔥🔥' : this.combo >= 15 ? `🔥 ${this.combo} ברצף!` : `קומבו ×${comboMult(this.combo)}!`);
+      this.burst(tiny() ? '🔥🔥🔥' : this.combo >= 15 ? `🔥 ${this.combo} ברצף!` : (['bagrut', 'adult'].includes(skinOf(S.profile)) ? `רצף ${this.combo}` : `קומבו ×${comboMult(this.combo)}!`));
       this.juice(true);
     }
     this.showCombo();
@@ -463,7 +463,7 @@ export async function boss(sess, words, { world, hearts = 3, stageIdx, review = 
   for (const w of words) { const l = D.sent[w.n] || []; if (l.length) sents.set(w.n, { ...l[Math.floor(Math.random() * l.length)], n: w.n }); }
   const hpFill = h('div.hpfill'); const heartsEl = h('div.hearts', { role: 'img' }); const bossEl = h('div.boss-emoji', { 'aria-hidden': 'true' }, review ? '🦉' : world.boss);
   const drawHearts = () => { heartsEl.setAttribute('aria-label', `חיים: ${lives} מתוך ${maxLives}`); put(heartsEl, Array.from({ length: maxLives }, (_, i) => h('span' + (i < lives ? '' : '.lost'), { 'aria-hidden': 'true' }, i < lives ? '❤️' : '🖤'))); };
-  const arena = h('div.arena', h('div.bossbox', bossEl, h('div.bossname', review ? 'ינשוף החזרה' : world.bossName), h('div.hp', hpFill)), !review && heartsEl);
+  const arena = h('div.arena', h('div.bossbox', bossEl, h('div.bossname', review ? 'ינשוף החזרה' : skinOf(S.profile) === 'adult' ? `אתגר הפרק · ${world.bossName}` : world.bossName), h('div.hp', hpFill)), !review && heartsEl);
   const area = h('div.qarea');
   put(sess.body, h('div.battle', arena, area)); drawHearts();
   if (!review) { sfx('boss'); sess.burst(tone('bossStart', skinOf(S.profile), { n: world.n, name: world.bossName })); }

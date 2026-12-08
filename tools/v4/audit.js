@@ -95,7 +95,7 @@ async function contrastProbe(page) {
       }
     }
     if (!ratios.length) continue; ratios.sort((a, b) => a - b);
-    const p10 = ratios[Math.floor(ratios.length * 0.10)]; const need = it.large ? 3 : 4.5;
+    const p10 = ratios[Math.floor(ratios.length * 0.02)];   // ~worst point (2nd percentile drops anti-aliasing only) const need = it.large ? 3 : 4.5;
     if (p10 < need) res.push({ k: 'contrast', v: p10.toFixed(2), need, el: it.el, txt: it.txt });
   }
   return res;
