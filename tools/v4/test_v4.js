@@ -8,7 +8,7 @@ const errs = [], log = []; const ok = (c, m) => { (c ? log : errs).push((c ? 'PA
 const ROOT = path.resolve(__dirname, '../..');
 const SKIP = (process.env.SKIP || '').split(',');
 (async () => {
-  const nat = execSync(`grep -nE "(^|[^.\\w])(confirm|prompt|alert)\\(" ${ROOT}/js/*.js || true`).toString().split('\n').filter(l => l && !/replacement for/.test(l));
+  const nat = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js')).flatMap(f => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').split('\n').map((l, i) => [f + ':' + (i + 1), l])).filter(([, l]) => /(^|[^.\w])(confirm|prompt|alert)\(/.test(l) && !/replacement for/.test(l)).map(([w]) => w);   // portable (no grep)
   ok(nat.length === 0, 'no confirm()/prompt()/alert() in js ' + nat.join(' | '));
   const b = await launch();
   if (!SKIP.includes('gameplay')) {
@@ -65,6 +65,8 @@ const SKIP = (process.env.SKIP || '').split(',');
     ok(await page.evaluate(() => !document.documentElement.classList.contains('theme-parent')), `g${g} map drops theme-parent`);
     const ch = await page.evaluate(() => ({ n: document.querySelectorAll('section.world.chapter').length, hidden: document.querySelectorAll('.chgrid[hidden]').length, open: document.querySelectorAll('.chgrid:not([hidden])').length, tog: document.querySelectorAll('button.chtoggle[aria-expanded]').length }));
     ok(ch.n > 1 && ch.hidden === ch.n - 1 && ch.open === 1 && ch.tog === ch.n, `g${g} chapters: one open, others hidden ${JSON.stringify(ch)}`);
+    const bidi = await page.evaluate(() => { const sm = document.querySelector('.wname small'); const b = sm?.querySelector('bdi'); return { range: b?.textContent, dir: b?.dir }; });
+    ok(/^\d+[–-]\d+$/.test(bidi.range || '') && bidi.dir === 'ltr' && +bidi.range.split(/[–-]/)[0] < +bidi.range.split(/[–-]/)[1], `g${g} chapter range is one LTR run "a–b" ${JSON.stringify(bidi)}`);
     let inHidden = false; for (let k = 0; k < 50; k++) { await page.keyboard.press('Tab'); if (await page.evaluate(() => !!document.activeElement?.closest('[hidden]'))) inHidden = true; }
     ok(!inHidden, `g${g} Tab never enters a collapsed chapter`);
     await page.evaluate(() => document.querySelectorAll('button.chtoggle')[1].click());
@@ -78,6 +80,11 @@ const SKIP = (process.env.SKIP || '').split(',');
     await onboard(page, g); await sleep(400);
     ok(await page.evaluate(() => { const s = document.querySelector('.mapgrid > .side'), m = document.querySelector('.mapgrid > .mapmain'); return !!(s && m && (s.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING)); }), `g${g} .side precedes .mapmain in DOM`);
     ok(await page.evaluate(() => !!document.querySelector('svg.trail path')), `g${g} trail path drawn`);
+    ok(await page.evaluate(() => [...document.querySelectorAll('svg.ic')].every(e => e.namespaceURI === 'http://www.w3.org/2000/svg' && e.querySelector('use')?.getAttribute('href')?.startsWith('#'))), `g${g} every svg.ic is a real SVG using the local sprite`);
+    await page.goto(BASE + '/#/shop'); await sleep(300);
+    const poor = page.locator('button.buy[aria-disabled="true"]').first();
+    if (await poor.count()) { await poor.click({ force: true }); await sleep(200); ok(await page.evaluate(() => { const t = document.getElementById('toast'); return !!t && t.classList.contains('show') && /מטבעות/.test(t.textContent); }), `g${g} a too-expensive item explains itself in a toast`); }
+    await page.goto(BASE + '/#/map'); await sleep(300);
     const titles = {};
     for (const r of ['study', 'ach', 'shop', 'me', 'map']) {
       await page.goto(BASE + '/#/' + r); await sleep(350);

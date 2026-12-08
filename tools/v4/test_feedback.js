@@ -7,6 +7,7 @@ const state = page => page.evaluate(() => ({ no: document.querySelectorAll('.mar
 async function open(page, route) { await page.goto(BASE + '/#/map'); await sleep(150); await page.goto(BASE + route); await page.waitForSelector('.game', { timeout: 10000 }); await sleep(500); if (await page.$('.modal .btn.ghost')) { await page.click('.modal .btn.ghost'); await sleep(300); } }
 const choiceWrong = page => page.evaluate(() => { const o = [...document.querySelectorAll('.opts .opt:not([disabled])')]; const b = o.find(x => !x._ok); b?.click(); return !!b; });
 const choiceRight = page => page.evaluate(() => { const o = [...document.querySelectorAll('.opts .opt:not([disabled])')]; const b = o.find(x => x._ok); b?.click(); return !!b; });
+const innerWidthOf = () => 390;
 const GAMES = {
   choice: async page => { await page.waitForSelector('.opts .opt'); await sleep(200); return choiceWrong(page); },
   match: async page => { await page.waitForSelector('.encol button'); return page.evaluate(() => { const e = document.querySelector('.encol button:not([disabled])'); const hb = [...document.querySelectorAll('.hecol button:not([disabled])')].find(x => x.w.n !== e.w.n); e.click(); hb.click(); return true; }); },
@@ -42,7 +43,9 @@ const CASES = [
         ok(s.no > 0 && /^(לא|התשובה)/.test(s.live), `g${g} ${game}: wrong → ✕ mark + announcement ${JSON.stringify(s)}`);
         if (kind === 'choice') {
           await sleep(1600); if (await page.$('.opts .opt:not([disabled])')) { await page.evaluate(() => { document.getElementById('feedback').textContent = ''; }); await choiceRight(page); await sleep(120);
-            const r = await state(page); ok(r.okm > 0 && /^נכון/.test(r.live), `g${g} ${game}: right → ✓ mark + "נכון" ${JSON.stringify(r)}`); }
+            const r = await state(page); ok(r.okm > 0 && /^נכון/.test(r.live), `g${g} ${game}: right → ✓ mark + "נכון" ${JSON.stringify(r)}`); 
+            const fl = await page.evaluate(() => [...document.querySelectorAll('.floaty')].map(f => { const r = f.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }));
+            ok(fl.every(([l, t, r, b]) => l >= 0 && t >= 0 && r <= innerWidthOf(page) && b <= 844), `g${g} ${game}: +XP floaty stays inside the viewport ${JSON.stringify(fl)}`); }
         }
       } catch (e) { errs.push(`FAIL g${g} ${game}: ${e.message.split('\n')[0]}`); }
     }
