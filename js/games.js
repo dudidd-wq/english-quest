@@ -2,7 +2,7 @@
 import { h, put, en, shuffle, sample, sleep, clamp, toast, posHe, overlaps, reduced, ic, num, announce, heMixed } from './util.js';
 import { S, answer, gainXp, gainCoins, comboMult, save } from './store.js';
 import { playWord, playUrl, sfx, stop as stopAudio } from './audio.js';
-import { D, W, distractors, stageSentences, scrambleWord, phraseTiles, themeOf, skinOf, tone, isEarly, TRACKS, PER_WORLD } from './data.js';
+import { D, W, distractors, stageSentences, scrambleWord, phraseTiles, themeOf, skinOf, tone, calmCopy, isEarly, TRACKS, PER_WORLD } from './data.js';
 
 export const GAMES = {
   intro:   { icon: '📖', name: 'הכירו את המילים', short: 'כרטיסיות', desc: 'שמעו, ראו וזכרו – מילים חדשות ב־30 שניות' },
@@ -28,7 +28,7 @@ export const pace = () => theme() === 'kids' ? 1.5 : 1;
 export const early = () => isEarly(S.profile?.grade || 7);
 /** grades 1–3: no countdowns (review #1) */
 /** grades 1–2: spoken Hebrew instructions for non-readers (review #1/#4) */
-export const sayUi = clip => early() ? h('button.say-ui', { type: 'button', 'aria-label': 'הוראה – הקראה בקול', onclick: e => { e.stopPropagation(); sfx('tap'); playUrl(`audio/he/${clip}.mp3`); } }, '🗣️', h('span.say-ui-l', 'הוראה')) : null;
+export const sayUi = clip => early() ? h('button.say-ui', { type: 'button', 'aria-label': 'הוראה – הקראה בקול', onclick: e => { e.stopPropagation(); sfx('tap'); playUrl(`audio/he/${clip}.mp3`); } }, ic('speaker'), h('span.say-ui-l', 'הוראה')) : null;
 export const untimed = () => +(S.profile?.grade || 7) <= 3;
 /** rounds of up to k words in which no two words could be confused (same/overlapping Hebrew gloss) */
 export function safeRounds(ws, k) {
@@ -85,7 +85,7 @@ export class Session {
     put(root, h('div.game.g-' + game,
       h('div.gtop',
         h('button.icon-btn.quit', { 'aria-label': 'יציאה מהמשחק', onclick: () => onQuit?.() }, ic('close')),
-        h('h1.gtitle', h('span', { 'aria-hidden': 'true' }, g.icon), ' ', title || g.name, sub && h('small', ' · ' + sub)),
+        h('h1.gtitle', h('span', { 'aria-hidden': 'true' }, game === 'boss' && ['bagrut', 'adult'].includes(skinOf(S.profile)) ? '📝' : g.icon), ' ', title || g.name, sub && h('small', ' · ' + sub)),
         this.xpEl),
       h('div.gbar', { 'aria-hidden': 'true' }, this.bar), this.comboEl, this.body));
     document.title = `${title || g.name} · English Quest`;
@@ -134,7 +134,7 @@ export class Session {
   float(text, el) {
     const r = (el || this.body).getBoundingClientRect();
     if (reduced()) return;
-    const f = h('div.floaty', { 'aria-hidden': 'true', 'data-t': text });   // decorative (+XP is also in the HUD); text drawn by CSS so the fade-out is not read/scanned as text
+    const f = h('div.floaty', { 'aria-hidden': 'true', dir: 'ltr', 'data-t': text });   // decorative (+XP is also in the HUD); text drawn by CSS so the fade-out is not read/scanned as text
     f.style.left = r.left + r.width / 2 + 'px'; f.style.top = r.top + 'px';
     document.body.append(f); setTimeout(() => f.remove(), 900);
   }
@@ -304,7 +304,7 @@ export async function match(sess, words) {
         const a = sel; sel = null; a.classList.remove('sel');
         const eb = a.side === 'en' ? a : b, hb = a.side === 'he' ? a : b;
         if (eb.w.n === hb.w.n) {
-          eb.disabled = hb.disabled = true; eb.classList.add('done'); hb.classList.add('done');
+          eb.disabled = hb.disabled = true; eb.classList.add('done'); hb.classList.add('done'); for (const t of [eb, hb]) t.append(h('span.mark.ok', ic('check')));
           sess.right(eb.w, hb); timeLeft += 2; matched++; sess.progress(matched / total); playWord(eb.w, 'en');
           if (--left === 0) sess.later(() => play(r + 1), 350);
           announce(`נכון: ${eb.w.en} = ${eb.w.he}`);
@@ -558,7 +558,7 @@ export async function blitz(sess, words, { target = 14 } = {}) {
   const acc = sess.ok / Math.max(1, sess.ok + sess.bad);
   return sess.summary({
     acc, stars: score >= 60 ? 3 : score >= 35 ? 2 : score >= 15 ? 1 : 0,
-    score, note: `💥 ניקוד בליץ: ${score}` + (score > ghost ? ' · ניצחתם את הצל! 👻' : ` · צל: ${ghost}`),
+    score, note: `💥 ניקוד בליץ: ${score}` + (score > ghost ? (calmCopy('ניצחתם את הצל!', skinOf(S.profile)) === 'ניצחתם את הצל!' ? ' · ניצחתם את הצל! 👻' : ' · שיא אישי חדש!') : ['bagrut', 'adult'].includes(skinOf(S.profile)) ? ` · השיא שלך: ${ghost}` : ` · צל: ${ghost}`),
     blitzScore: score, beatGhost: score > ghost,
   });
 }

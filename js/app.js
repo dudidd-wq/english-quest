@@ -71,7 +71,7 @@ on((type, d) => {
   if (type === 'ach') { sfx('coin'); banner(d[1], `הישג חדש: ${say(d[2])}`, say(d[3]) + ' · +15 🪙'); }
   if (type === 'freeze') banner('🧊', 'הקפאת הרצף הצילה את הרצף שלכם!');
   if (type === 'daily') { sfx('streak'); confetti(50); banner('☀️', 'אתגר היום הושלם!', '+40 מטבעות 🪙'); }
-  if (type === 'rival') { sfx('win'); banner('👻', 'ניצחתם את הצל!', d.field === 'bestBlitz' ? `בליץ: ${d.value}` : `קומבו: ${d.value}`); }
+  if (type === 'rival') { sfx('win'); banner(calmSkin() ? '🏅' : '👻', say('ניצחתם את הצל!'), d.field === 'bestBlitz' ? `בליץ: ${d.value}` : `קומבו: ${d.value}`); }
   if (type === 'streak' && d >= 3) { sfx('streak'); banner('🔥', `רצף של ${d} ימים!`, 'תמשיכו כך'); }
 });
 
@@ -131,9 +131,21 @@ function nav(active) {
 }
 const TITLES_DOC = { mapv: 'מפה', stagev: 'שלב', studyv: 'לימוד', achv: 'הישגים', shopv: 'חנות', mev: 'פרופיל', parentv: 'אזור הורים', result: 'תוצאה', onb: 'ברוכים הבאים' };
 /** render a screen; move focus to its heading (screen readers hear the new screen) and update document.title */
+let lastScreen = '';
 function screen(cls, ...kids) {
-  stopAudio(); const sc = h('div.screen.' + cls, ...kids); put(app, sc); app.scrollTop = 0; window.scrollTo(0, 0);
+  // an in-place re-render (filter chip, buy, equip, setting on the same route) keeps scroll and puts focus back on the same control
+  const key = location.hash + '|' + cls, same = key === lastScreen; lastScreen = key;
+  const a = same && document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+  const sig = a && [a.tagName, a.getAttribute('aria-label') || a.textContent.trim().slice(0, 40)].join('|'), y = window.scrollY;
+  stopAudio(); const sc = h('div.screen.' + cls, ...kids); put(app, sc);
   document.title = `${TITLES_DOC[cls] || 'English Quest'} · English Quest`;
+  if (same) {
+    window.scrollTo(0, y);
+    const back = sig && [...sc.querySelectorAll(a.tagName)].find(e => [e.tagName, e.getAttribute('aria-label') || e.textContent.trim().slice(0, 40)].join('|') === sig);
+    if (back) try { back.focus({ preventScroll: true }); } catch {}
+    return;
+  }
+  app.scrollTop = 0; window.scrollTo(0, 0);
   focusHeading(sc);
 }
 function focusHeading(root) {
@@ -168,7 +180,7 @@ function onboarding(step = profiles().length ? 'who' : 0, draft = {}) {
     h('p.muted.small', 'על בסיס רשימות המילים של משרד החינוך (ג׳–י״ב) ותוכן נגזר מרשימות פתוחות (א׳–ב׳, אותיות, ואחרי י״ב) · 2–4 דקות לסיבוב'),
     h('h2.h3', 'באיזו כיתה את/ה?'),
     gradePicker(null, g => { draft.grade = g; sfx('tap'); next(g >= 10 ? 'level' : 1); }),
-    profiles().length > 0 ? h('button.btn.ghost.wide', { onclick: () => next('who') }, '→ חזרה לבחירת שחקן')
+    profiles().length > 0 ? h('button.btn.ghost.wide', { onclick: () => next('who') }, [ic('back'), ' חזרה לבחירת שחקן'])
       : h('button.btn.ghost.wide.restore-entry', { onclick: () => restoreView() }, '🛟 כבר שיחקתם? שחזור מגיבוי (קובץ או קוד)')));
   if (step === 'level') return screen('onb', h('h2', draft.grade === 13 ? 'אחרי י״ב · איזו אנגלית?' : `כיתה ${GRADES[draft.grade]} · כמה יחידות?`), h('p.muted', 'אפשר לשנות בכל רגע בפרופיל'),
     (draft.grade === 13 ? LEVEL_CARDS13 : LEVEL_CARDS).map(([lv, icon, d]) =>
@@ -205,9 +217,9 @@ function adultProgress() {
   const N = D.words.length, recs = D.words.map(w => T().words[w.n]), seen = recs.filter(Boolean).length, m = recs.filter(isMastered).length;
   const pct = Math.round(m / N * 100), next = [10, 25, 50, 75, 100].find(x => x > pct) || 100;
   const chapters = Array.from({ length: D.worlds }, (_, wi) => wi).filter(wi => { const a = wi * PER_WORLD, b = chapterEnd(wi); for (let i = a; i < b; i++) if (!stageRec(i).cleared) return false; return true; }).length;
-  return h('div.aprog', h('div.aprow', h('b', '📈 ', LIST_LABEL[D.track] || 'הרשימה'), h('span', `${m}/${N} מילים בשליטה · ${pct}%`)),
+  return h('div.aprog', h('div.aprow', h('b', '📈 ', LIST_LABEL[D.track] || 'הרשימה'), h('span', num(`${m}/${N} מילים בשליטה · ${pct}%`))),
     h('div.abar', h('div', { style: { width: pct + '%' } }), h('i', { style: { insetInlineStart: next + '%' } })),
-    h('div.muted.small', `נלמדו ${seen} · פרקים שהושלמו ${chapters}/${D.worlds} · היעד הבא: ${next}% מהרשימה`));
+    h('div.muted.small', num(`נלמדו ${seen} · פרקים שהושלמו ${chapters}/${D.worlds} · היעד הבא: ${next}% מהרשימה`)));
 }
 /** review #3 #6: grades 1–2 (pre-readers) */
 const kidsTiny = () => +(S.profile?.grade || 7) <= 2;
@@ -223,7 +235,7 @@ function mapView() {
     const cleared = Array.from({ length: to - from }, (_, k) => stageRec(from + k).cleared).filter(Boolean).length;
     const locked = !isUnlocked(from), isOpen = !chapters || opened.has(wi);
     const prog = h('span.wprog', num(`${cleared}/${to - from}`));
-    const head = h('div.wbanner', h('span.wicon', { 'aria-hidden': 'true' }, M.icon), h('div.wname', h('small', chapters ? M.sub : `${M.label} ${wi + 1}`), h(chapters ? 'h3.wtitle' : 'b', M.name)), prog);
+    const head = h('div.wbanner', h('span.wicon', { 'aria-hidden': 'true' }, M.icon), h('div.wname', h('small', chapters ? num(M.sub) : `${M.label} ${wi + 1}`), h(chapters ? 'h3.wtitle' : 'b', M.name)), prog);
     const grid = h('div' + (chapters ? '.chgrid' : '.trail-nodes'), { id: 'ch' + wi, ...(isOpen ? {} : { hidden: true }) });
     const sec = h('section.world' + (chapters ? '.chapter' : '') + (locked ? '.locked' : '') + (isOpen && chapters ? '.open' : '') + (wi === curW ? '.current' : ''), { style: { '--c1': M.bg[0], '--c2': M.bg[1] }, 'aria-label': `${M.name}${chapters ? '' : ' – ' + M.label + ' ' + (wi + 1)}` });
     if (chapters) {
@@ -268,7 +280,7 @@ function mapView() {
         h('span.dbar', { 'aria-hidden': 'true' }, h('span', { style: { width: (daily.progress / daily.target * 100) + '%' } })))), sayUi(11100)),
     isAdultTrack(D.track) && adultProgress(),
     h('div.mapbar',
-      h('button.btn.primary.cta', { onclick: () => { sfx('whoosh'); go('#/stage/' + cur); } }, ic('play'), ` משימה · שלב ${cur + 1}`), sayUi(11099),
+      h('button.btn.primary.cta', { onclick: () => { sfx('whoosh'); go('#/stage/' + cur); } }, `משימה · שלב ${cur + 1} `, ic('fwd')), sayUi(11099),
       h('button.btn.review' + (due.length ? '.has' : ''), { 'aria-label': due.length ? `חזרה על ${due.length} מילים` : 'חזרה על מילים (אין כרגע)', onclick: () => due.length ? go('#/review') : toast('אין מילים לחזרה – שחקו! 🎮') }, ic('review'), due.length ? h('b.badge', { 'aria-hidden': 'true' }, due.length) : null)));
   screen('mapv', hud(), h('h1.sr-only', 'מפת השלבים'), trackToggle(),
     bag && h('div.bagrow',
@@ -331,7 +343,7 @@ function stageView(i) {
   };
   const heroTitle = mission === 'boss' ? tone('bossWaits', sk, tv) : 'המשימה שלי';
   const heroSub = mission === 'intro' ? tone('stageSub', sk) : mission === 'boss' ? tone('bossSub', sk) : `${GAMES[mission].name} · כ־2 דקות`;
-  const heroBtn = mission === 'boss' ? tone('bossGo', sk) : mission === 'intro' ? tone('introBtn', sk) : [ic('play'), ` ${GAMES[mission].short}`];
+  const heroBtn = mission === 'boss' ? tone('bossGo', sk) : mission === 'intro' ? tone('introBtn', sk) : [`${GAMES[mission].short} `, ic('fwd')];
   screen('stagev', h('div.shead', { style: { '--c1': M.bg[0], '--c2': M.bg[1] } },
     h('button.icon-btn', { 'aria-label': 'חזרה למפה', onclick: () => go('#/map') }, ic('back')),
     h('div.stitle', h('small', `${M.icon} ${M.name}`), h('h1.h2', `שלב ${i + 1}`)), h('div.sstars', r.cleared ? h('span', { role: 'img', 'aria-label': `${r.stars} כוכבים` }, starsTxt(r.stars)) : '')),
@@ -552,7 +564,7 @@ function shopView() {
     h('h2.h3', calm ? 'מסגרות לדמות' : 'הילות'),
     h('div.shopgrid.rows', AURAS.map(([id, name, price]) => {
       const own = cos.ownedAuras.includes(id), cur = cos.aura === id;
-      return row(S.profile.avatar, name, null, own ? useBtn(cur, () => { cos.aura = id; save(); sfx('tap'); shopView(); }) : priceBtn(price, () => { cos.ownedAuras.push(id); cos.aura = id; }, name), '.big.preview' + (id !== 'none' ? '.aura-' + id : ''));
+      return row(S.profile.avatar, say(name), null, own ? useBtn(cur, () => { cos.aura = id; save(); sfx('tap'); shopView(); }) : priceBtn(price, () => { cos.ownedAuras.push(id); cos.aura = id; }, name), '.big.preview' + (id !== 'none' ? '.aura-' + id : ''));
     })),
     h('h2.h3', 'תארים'),
     h('div.shopgrid.rows', TITLES.map(([id, name, price]) => {
@@ -565,14 +577,16 @@ function shopView() {
         : priceBtn(price, () => { S.owned.push(a); S.profile.avatar = a; }, 'דמות ' + a)); })),
     nav('#/shop'));
 }
+/** grade label + track name, the track only once when the grade label already names it (post-12) */
+function trackLine(p, tr) { const gl = gradeLabel(p); return gl.includes(tr.name) ? [heMixed(gl)] : [gl, ' · ', heMixed(tr.name)]; }
 function meView() {
   const tr = TRACKS[S.profile.track], sk = skin();
   const tg = (key, txt, after, inv) => h('label.toggle', h('input', { type: 'checkbox', role: 'switch', checked: inv ? S.settings[key] !== false : !!S.settings[key], onchange: e => { S.settings[key] = e.target.checked; save(); after?.(); } }), h('span', txt));
-  const seg = (items, curV, pick, label) => h('div.row.seg', { role: 'group', 'aria-label': label }, items.map(([v, t]) => h('button.btn.small' + (curV === v ? '.primary' : '.ghost'), { 'aria-pressed': String(curV === v), onclick: () => pick(v) }, t)));
+  const seg = (items, curV, pick, label) => h('div.row.seg', { role: 'group', 'aria-label': label }, items.map(([v, t]) => h('button.btn.small' + (curV === v ? '.primary' : '.ghost'), { 'aria-pressed': String(curV === v), onclick: () => pick(v) }, typeof t === 'string' ? num(t) : t)));
   const avs = [...new Set([...freeAv(S.profile), ...S.owned])];
   screen('mev', hud(), backupReminder(),
     h('div.mecard', h('div.bigav' + ((S.cosmetics?.aura && S.cosmetics.aura !== 'none') ? '.aura-' + S.cosmetics.aura : ''), { 'aria-hidden': 'true' }, S.profile.avatar),
-      h('div.meid', h('h1.h2', S.profile.name + (S.cosmetics?.title ? ' · ' + say(S.cosmetics.title) : '')), h('p.muted', gradeLabel(S.profile), ' · ', heMixed(tr.name))),
+      h('div.meid', h('h1.h2', S.profile.name + (S.cosmetics?.title ? ' · ' + say(S.cosmetics.title) : '')), h('p.muted', ...trackLine(S.profile, tr))),
       h('button.btn.small.ghost', { onclick: async () => { const v = await askText('כינוי חדש', S.profile.name); if (v && v.trim()) { S.profile.name = v.replace(/[<>]/g, '').trim().slice(0, 14); save(); meView(); } } }, '✏️ שינוי כינוי')),
     h('section.mesec', h('h2.h3', { id: 'avh' }, 'דמות'), h('div.avgrid.small', { role: 'group', 'aria-labelledby': 'avh' }, avs.map(a => { const on = a === S.profile.avatar;
       return h('button.avpick' + (on ? '.on' : ''), { 'aria-label': 'דמות ' + a, 'aria-pressed': String(on), onclick: () => { S.profile.avatar = a; save(); sfx('tap'); meView(); } }, a, on && h('span.avck', ic('check'))); }))),
@@ -655,8 +669,8 @@ function parentView() {
   const anyAct = days.some(d => (S.days[d]?.xp || 0) > 0);
   const sk = skin();
   screen('parentv', h('div.shead.plain', h('button.icon-btn', { 'aria-label': 'חזרה', onclick: () => go('#/me') }, ic('back')), h('h1.h2', 'אזור הורים ומורים')),
-    ps.length > 1 && h('div.row', { role: 'group', 'aria-label': 'בחירת שחקן' }, ps.map(p => h('button.btn.small' + (p.id === curProfileId() ? '.primary' : '.ghost'), { ...(p.id === curProfileId() ? { 'aria-current': 'true' } : {}), onclick: () => { if (p.id !== curProfileId()) { switchProfile(p.id); applyTheme(); applyBig(); applyCalm(); parentView(); } } }, `${p.avatar} ${p.name} · ${gradeLabel(p)} · `, h('bdi', `${p.xp || 0} XP`)))),
-    h('p.muted', `${S.profile.avatar} ${S.profile.name} · ${gradeLabel(S.profile)} · `, heMixed(tr.name), ' (', en(tr.band), ')'),
+    ps.length > 1 && h('div.row', { role: 'group', 'aria-label': 'בחירת שחקן' }, ps.map(p => h('button.btn.small' + (p.id === curProfileId() ? '.primary' : '.ghost'), { ...(p.id === curProfileId() ? { 'aria-current': 'true' } : {}), onclick: async () => { if (p.id !== curProfileId()) { switchProfile(p.id); applyTheme(); await loadTrack(S.profile.track); parentView(); } } }, `${p.avatar} ${p.name} · ${gradeLabel(p)} · `, h('bdi', `${p.xp || 0} XP`)))),
+    h('p.muted', `${S.profile.avatar} ${S.profile.name} · `, ...trackLine(S.profile, tr), ' (', en(tr.band), ')'),
     trackToggle(),
     h('div.kpis',
       h('div.klead', kpi(mast, 'מילים בשליטה'), kpi(dueWords().length, 'ממתינות לחזרה'), kpi(`${active7}/7`, 'ימים פעילים ב־7 האחרונים')),
@@ -685,7 +699,7 @@ function parentView() {
 // ---------- router ----------
 let lastPlay = null;
 async function route(replay) {
-  notes = null;
+  notes = null; lastScreen = '';   // a real navigation always scrolls to top and focuses the heading
   document.querySelectorAll('.sheet,.modal').forEach(el => el._close ? el._close(false) : el.remove());
   document.querySelectorAll('.confetti,.banner').forEach(el => el.remove());
   banners.length = 0; app.inert = false;
@@ -707,7 +721,7 @@ async function route(replay) {
 }
 addEventListener('hashchange', () => route());
 document.addEventListener('keydown', e => {   // keyboard: 1-4 picks an answer on desktop
-  if (/^[1-4]$/.test(e.key) && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { const b = document.querySelectorAll('.opts .opt:not([disabled])')[+e.key - 1]; b?.click(); }
+  if (!app.inert && /^[1-4]$/.test(e.key) && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { const b = document.querySelectorAll('.opts .opt:not([disabled])')[+e.key - 1]; b?.click(); }
 });
 B.init().then(r => { route(); if (r === 'restored') setTimeout(() => toast('🛟 ההתקדמות שוחזרה מהעותק השמור במכשיר', 3500), 300); else if (r === 'partial') restoreView(true); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -795,7 +809,7 @@ function restoreView(partial = false) {
       : h('p.muted', 'בחרו את קובץ הגיבוי ', en('english-quest-backup-….json'), ' או הדביקו את קוד הגיבוי.'),
     ...restoreControls(),
     h('p.muted.small', '🔒 השחזור נעשה כולו במכשיר – שום דבר לא נשלח לשרת.'),
-    h('button.btn.ghost.wide', { onclick: () => { location.hash = S.profile ? '#/map' : ''; S.profile ? route() : onboarding(); } }, partial ? 'המשך בלי לשחזר' : '→ חזרה')));
+    h('button.btn.ghost.wide', { onclick: () => { location.hash = S.profile ? '#/map' : ''; S.profile ? route() : onboarding(); } }, partial ? 'המשך בלי לשחזר' : [ic('back'), ' חזרה'])));
 }
 function backupSection() {
   const m = B.getMeta(), box = h('div.backup');

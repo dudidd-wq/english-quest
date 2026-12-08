@@ -48,7 +48,7 @@ export function num(text) {
   if (last < text.length) out.push(text.slice(last));
   return out.length === 1 && typeof out[0] === 'string' ? out[0] : out;
 }
-const LATRE = /[A-Za-z][A-Za-z0-9'’.,:;&()\/+\- ]*[A-Za-z0-9.)]|[A-Za-z]/g;
+const LATRE = /[A-Za-z][A-Za-z0-9'’.,:;&()\/+\-\u2013 ]*[A-Za-z0-9.)]|[A-Za-z]/g;
 /** Hebrew text with embedded Latin runs ("(adjective)", "a book", "Academic (NAWL)") – each run isolated LTR */
 export function heMixed(text) {
   text = String(text ?? ''); const out = []; let last = 0;
