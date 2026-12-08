@@ -113,12 +113,12 @@ async function contrastProbe(page) {
   const { PNG } = require(process.env.PNGJS || '/workspace/english-quest-visual/node_modules/pngjs');
   const png = PNG.sync.read(buf); const dpr = png.width / (await page.evaluate(() => innerWidth));
   const lum = (r, g, b) => { const f = c => (c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
-  const res = [];
+  const res = []; const vh = await page.evaluate(() => innerHeight);
   for (const it of items) {
     if (it.gradientText) { res.push({ k: 'gradient-text', el: it.el, txt: it.txt }); continue; }
     if (it.disabled) continue;
     const need = it.large ? 3 : 4.5;
-    if (it.tot >= 8 && it.over / it.tot > 0.15) res.push({ k: 'text-overlap', v: Math.round(100 * it.over / it.tot) + '%', el: it.el, txt: it.txt, rect: it.rect.map(Math.round) });   // something else is painted over the text
+    if (it.tot >= 8 && it.over / it.tot > 0.15 && it.rect[1] >= 0 && it.rect[1] + it.rect[3] <= vh) res.push({ k: 'text-overlap', v: Math.round(100 * it.over / it.tot) + '%', el: it.el, txt: it.txt, rect: it.rect.map(Math.round) });   // something else is painted over the text   // text cut by the viewport edge is judged on the next page of the scan
     let worst = Infinity;
     for (const [x, y] of it.pts) {   // the WORST valid sample (no percentile): text is transparent in this shot, so every valid sample is the real backdrop
       const px = Math.floor(x * dpr), py = Math.floor(y * dpr); if (px < 0 || py < 0 || px >= png.width || py >= png.height) continue; const i = (py * png.width + px) * 4;
